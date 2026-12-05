@@ -1,0 +1,37 @@
+export type LatLng = { latitude: number; longitude: number }
+
+export type Bounds = { north: number; south: number; east: number; west: number }
+
+export type Circle = { center: LatLng; radius: number }
+
+export type AuthorAttribution = { displayName?: string; uri?: string; photoUri?: string }
+
+export type PlacePhoto = {
+  name: string
+  widthPx?: number
+  heightPx?: number
+  authorAttributions?: AuthorAttribution[]
+}
+
+/** A place as returned by Places API (New) with our field mask. */
+export type Place = {
+  id: string
+  displayName?: { text: string; languageCode?: string }
+  location?: LatLng
+  rating?: number
+  userRatingCount?: number
+  photos?: PlacePhoto[]
+  googleMapsUri?: string
+  priceLevel?: string
+  primaryType?: string
+  shortFormattedAddress?: string
+}
+
+export type Filters = { minRating: number; minReviews: number; maxReviews: number }
+
+export const DEFAULT_FILTERS: Filters = { minRating: 4.0, minReviews: 100, maxReviews: 3000 }
+
+/** Quattro Canti, Palermo. */
+export const DEFAULT_CENTER: LatLng = { latitude: 38.1157, longitude: 13.3613 }
+
+export type SearchResponse = { places: Place[]; tiles: number; fetched: number }

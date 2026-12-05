@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "scone",
+      "runtimeExecutable": "netlify",
+      "runtimeArgs": ["dev", "--offline"],
+      "port": 8888
+    }
+  ]
+}
