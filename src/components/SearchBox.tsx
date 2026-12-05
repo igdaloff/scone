@@ -55,9 +55,10 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
         <button
           type="submit"
           disabled={busy || !query.trim()}
-          className="h-10 shrink-0 border-l border-rule px-3 text-[15px] text-ink disabled:text-muted"
+          aria-label="Find"
+          className="h-10 shrink-0 border-l border-rule px-3.5 text-[15px] text-ink disabled:text-muted"
         >
-          {busy ? 'looking…' : 'find'}
+          {busy ? '…' : '→'}
         </button>
       </div>
       {error && (

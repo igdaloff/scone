@@ -7,6 +7,7 @@ import { PlacesMap } from './components/PlacesMap'
 import { SearchBox } from './components/SearchBox'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { geocode, getConfig, searchPlaces } from './lib/api'
+import { centerVisible, visiblePadding } from './lib/mapView'
 import { loadSettings, saveSettings, toFilters, type Settings } from './lib/settings'
 import { useIsDesktop } from './lib/useMediaQuery'
 
@@ -129,10 +130,10 @@ export default function App() {
       // If the map doesn't move (already there), don't leave the flag set to swallow a later pan.
       setTimeout(() => (skipNextIdle.current = false), 3000)
       if (small) {
-        map.setCenter({ lat: found.location.latitude, lng: found.location.longitude })
         map.setZoom(16)
+        centerVisible(map, found.location.latitude, found.location.longitude)
       } else {
-        map.fitBounds(target, 0)
+        map.fitBounds(target, visiblePadding(map))
       }
     }
     // Search the new area directly rather than waiting for the map to settle.
@@ -146,15 +147,17 @@ export default function App() {
     const el = document.getElementById(`place-${id}`)
     if (!el) return
     if (isDesktop) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    else feedRef.current?.scrollTo({ left: el.offsetLeft, behavior: 'smooth' })
+    else feedRef.current?.scrollTo({ left: el.offsetLeft - PHONE_INSET_PX, behavior: 'smooth' })
   }
 
-  // Phones: the card in view is the active place; its pin lights up, and the map follows if the pin is near an edge or off screen.
+  // Phones: the card in view is the active place; its pin lights up and the map glides to centre it above the cards.
   const shownIndex = useRef(-1)
   const onFeedScroll = () => {
     const feed = feedRef.current
     if (isDesktop || !feed) return
-    const i = Math.round(feed.scrollLeft / Math.max(1, feed.clientWidth))
+    // Each step is one card plus the gap; the next card peeks in at the right edge.
+    const step = (feed.firstElementChild as HTMLElement | null)?.offsetWidth ?? feed.clientWidth
+    const i = Math.round(feed.scrollLeft / Math.max(1, step + PHONE_GAP_PX))
     if (i === shownIndex.current) return
     shownIndex.current = i
     const place = visible[i]
@@ -162,11 +165,11 @@ export default function App() {
     setActiveId(place.id)
     const map = mapRef.current
     const loc = place.location
-    if (map && loc && !insideComfortably(map, loc.latitude, loc.longitude)) {
+    if (map && loc) {
       // Following a card shouldn't re-search the area and reset the cards.
       skipNextIdle.current = true
       setTimeout(() => (skipNextIdle.current = false), 3000)
-      map.panTo({ lat: loc.latitude, lng: loc.longitude })
+      centerVisible(map, loc.latitude, loc.longitude, true)
     }
   }
   useEffect(() => {
@@ -174,10 +177,10 @@ export default function App() {
   }, [places])
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-ground text-ink md:flex-row">
-      {/* Map: the top half on phones, a narrow column on desktop. */}
-      <div className="relative h-[50svh] shrink-0 border-b border-rule md:h-full md:w-[28%] md:max-w-[480px] md:border-b-0 md:border-r">
-        <SearchBox onSearch={searchPlace} className="absolute left-3 right-[3.75rem] top-3 z-10 md:inset-x-4 md:top-4" />
+    <div className="relative flex h-full overflow-hidden bg-ground text-ink [--sheet:50svh] md:flex-row">
+      {/* Map: the whole screen on phones (the cards float over its lower half), a narrow column on desktop. */}
+      <div className="absolute inset-0 md:relative md:inset-auto md:h-full md:w-[28%] md:max-w-[480px] md:shrink-0 md:border-r md:border-rule">
+        <SearchBox onSearch={searchPlace} className="absolute left-3 right-[4.125rem] top-3 z-10 md:inset-x-4 md:top-4" />
         {mapsKey ? (
           <PlacesMap
             apiKey={mapsKey}
@@ -195,11 +198,13 @@ export default function App() {
         )}
       </div>
 
-      {/* Restaurants: swipe sideways on phones, one per swipe; a vertical feed on desktop. */}
+      {/* Restaurants: on phones, inset cards float over the map and swipe sideways, one per swipe, with the next one peeking in;
+          the strip below them keeps Google's logo and terms visible. On desktop, a vertical feed beside the map. */}
       <main
         ref={feedRef}
         onScroll={onFeedScroll}
-        className="relative z-10 flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain bg-ground [scrollbar-width:none] md:block md:h-full md:snap-y md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:[scrollbar-width:auto]"
+        data-map-cover
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[var(--sheet)] snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 pb-8 [scrollbar-width:none] *:pointer-events-auto *:shadow-[0_10px_30px_rgba(0,0,0,0.55)] md:pointer-events-auto md:static md:block md:h-full md:min-w-0 md:flex-1 md:snap-y md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:bg-ground md:px-0 md:pb-0 md:[scrollbar-width:auto] md:*:shadow-none"
       >
         {status === 'loading' && visible.length === 0 && (
           <>
@@ -242,7 +247,7 @@ export default function App() {
         onClick={() => setSettingsOpen(true)}
         aria-label="Settings"
         style={{ right: `calc(0.75rem + ${scrollbarW}px)` }}
-        className="fixed top-3 z-30 flex h-9 w-9 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+        className="fixed top-3 z-30 flex size-[42px] items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
       >
         <GearIcon />
       </button>
@@ -257,23 +262,16 @@ export default function App() {
   )
 }
 
-/** True when a point sits inside the map's view with a margin (20% each side), away from the edges and controls. */
-function insideComfortably(map: google.maps.Map, lat: number, lng: number): boolean {
-  const b = map.getBounds()
-  if (!b) return true
-  const ne = b.getNorthEast()
-  const sw = b.getSouthWest()
-  const padLat = (ne.lat() - sw.lat()) * 0.2
-  const padLng = (ne.lng() - sw.lng()) * 0.2
-  return lat < ne.lat() - padLat && lat > sw.lat() + padLat && lng < ne.lng() - padLng && lng > sw.lng() + padLng
-}
+/** Phones: cards sit 20px in from each side with an 8px gap (px-5, gap-2 on the feed). */
+const PHONE_INSET_PX = 20
+const PHONE_GAP_PX = 8
 
 function SkeletonCard() {
   return <div className="h-full w-full shrink-0 animate-pulse bg-sunk md:h-[86vh] md:border-b md:border-ground" />
 }
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full w-full shrink-0 items-center justify-center p-8 text-center text-[15px] text-muted">{children}</p>
+  return <p className="flex h-full w-full shrink-0 items-center justify-center bg-ground p-8 text-center text-[15px] text-muted">{children}</p>
 }
 
 function GearIcon() {

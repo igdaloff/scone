@@ -2,6 +2,7 @@ import { AdvancedMarker, APIProvider, Map, Pin, useMap, type MapEvent } from '@v
 import { useEffect, useRef, useState } from 'react'
 import type { Bounds, Place } from '../../shared/types'
 import { DEFAULT_CENTER } from '../../shared/types'
+import { centerVisible } from '../lib/mapView'
 
 type Props = {
   apiKey: string
@@ -97,11 +98,12 @@ function LocateControl({ location }: { location: ReturnType<typeof useUserLocati
   const map = useMap()
   const locate = () =>
     location.start((f) => {
-      map?.setCenter({ lat: f.lat, lng: f.lng })
-      if ((map?.getZoom() ?? 0) < 15) map?.setZoom(16)
+      if (!map) return
+      if ((map.getZoom() ?? 0) < 15) map.setZoom(16)
+      centerVisible(map, f.lat, f.lng)
     })
   return (
-    <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2 md:bottom-10 md:right-4">
+    <div className="absolute bottom-[calc(var(--sheet)+0.75rem)] right-3 flex flex-col items-end gap-2 md:bottom-10 md:right-4">
       {location.error && (
         <p role="status" className="border border-rule bg-ground px-2.5 py-1.5 text-xs text-ink">
           {location.error}
@@ -135,7 +137,14 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, 
   const lastBounds = useRef<Bounds | null>(null)
   const location = useUserLocation()
 
+  // Phones: the default centre starts in the middle of the visible strip, not behind the cards.
+  const centred = useRef(false)
   const handleIdle = (ev: MapEvent) => {
+    if (!centred.current) {
+      centred.current = true
+      const c = ev.map.getCenter()
+      if (c) centerVisible(ev.map, c.lat(), c.lng())
+    }
     const b = ev.map.getBounds()
     if (!b) return
     const ne = b.getNorthEast()
@@ -200,7 +209,7 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, 
         <button
           type="button"
           onClick={searchNow}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border border-rule bg-ground px-3 py-2 text-sm text-ink hover:bg-ink hover:text-ground md:bottom-10"
+          className="absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 whitespace-nowrap border border-rule bg-ground px-3 py-2 text-sm text-ink hover:bg-ink hover:text-ground md:bottom-10"
         >
           search this area
         </button>
