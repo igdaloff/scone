@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { boundsAround } from '../shared/geo'
+import { boundsAround, distanceM } from '../shared/geo'
 import { isVibe, type PhotoLabel } from '../shared/labels'
-import { DEFAULT_CENTER, type Bounds, type Place } from '../shared/types'
+import { DEFAULT_CENTER, type Bounds, type GeocodeResult, type Place } from '../shared/types'
 import { PlaceCard } from './components/PlaceCard'
 import { PlacesMap } from './components/PlacesMap'
+import { SearchBox, SearchIcon } from './components/SearchBox'
 import { SettingsDrawer } from './components/SettingsDrawer'
-import { getConfig, searchPlaces } from './lib/api'
+import { geocode, getConfig, searchPlaces } from './lib/api'
 import { loadSettings, saveSettings, toFilters, type Settings } from './lib/settings'
 import { useIsDesktop } from './lib/useMediaQuery'
 
@@ -22,6 +23,13 @@ export default function App() {
   const [mapOpen, setMapOpen] = useState(false)
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false)
+  const mapRef = useRef<google.maps.Map | null>(null)
+  /** Set after a typed search already searched the new area, so the map's next idle doesn't search it again. */
+  const skipNextIdle = useRef(false)
+  const onMap = useCallback((m: google.maps.Map | null) => {
+    mapRef.current = m
+  }, [])
   const inflight = useRef<AbortController | null>(null)
   const feedRef = useRef<HTMLElement>(null)
   const lastBounds = useRef<Bounds | null>(null)
@@ -78,6 +86,50 @@ export default function App() {
     [places, labels, settings.showNoVibe],
   )
 
+  const onBoundsIdle = useCallback(
+    (b: Bounds) => {
+      if (skipNextIdle.current) {
+        skipNextIdle.current = false
+        lastBounds.current = b
+        return
+      }
+      runSearch(b)
+    },
+    [runSearch],
+  )
+
+  /** Typed search: move the map to the place; the map's idle event then refreshes the feed. */
+  const searchPlace = async (query: string): Promise<string | null> => {
+    let found: GeocodeResult
+    try {
+      found = await geocode(query, lastBounds.current)
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e)
+    }
+    const vp = found.viewport
+    // Small viewports (a single café) would zoom in too far; show the neighbourhood around it instead.
+    const small = !vp || distanceM(vp.low, vp.high) < 1500
+    const target: Bounds = small
+      ? boundsAround(found.location, 800)
+      : { south: vp.low.latitude, west: vp.low.longitude, north: vp.high.latitude, east: vp.high.longitude }
+
+    const map = mapRef.current
+    if (map) {
+      skipNextIdle.current = true
+      // If the map doesn't move (already there), don't leave the flag set to swallow a later pan.
+      setTimeout(() => (skipNextIdle.current = false), 3000)
+      if (small) {
+        map.setCenter({ lat: found.location.latitude, lng: found.location.longitude })
+        map.setZoom(16)
+      } else {
+        map.fitBounds(target, 0)
+      }
+    }
+    // Search the new area directly rather than waiting for the map to settle.
+    runSearch(target)
+    return null
+  }
+
   const goToPlace = (id: string) => {
     setActiveId(id)
     setMapOpen(false)
@@ -94,14 +146,16 @@ export default function App() {
           mapOpen ? 'z-20' : 'z-0'
         }`}
       >
+        <SearchBox onSearch={searchPlace} className="absolute inset-x-4 top-4 z-10 hidden md:block" />
         {mapsKey ? (
           <PlacesMap
             apiKey={mapsKey}
             places={visible}
             activeId={activeId}
-            onBoundsIdle={runSearch}
+            onBoundsIdle={onBoundsIdle}
             onPinClick={goToPlace}
             onPinHover={setActiveId}
+            onMap={onMap}
           />
         ) : (
           <div className="flex h-full items-center justify-center bg-stone-900 p-6 text-center text-sm text-stone-500">
@@ -158,6 +212,14 @@ export default function App() {
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setPhoneSearchOpen(true)}
+            aria-label="Search a place"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 backdrop-blur md:hidden"
+          >
+            <SearchIcon />
+          </button>
+          <button
+            type="button"
             onClick={() => setMapOpen((v) => !v)}
             className="rounded-full bg-black/55 px-4 py-1.5 text-sm text-white backdrop-blur md:hidden"
           >
@@ -173,6 +235,24 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {phoneSearchOpen && (
+        <div className="fixed inset-x-0 top-0 z-40 flex items-start gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 pb-8 md:hidden">
+          <SearchBox
+            onSearch={searchPlace}
+            autoFocus
+            onDone={() => setPhoneSearchOpen(false)}
+            className="flex-1"
+          />
+          <button
+            type="button"
+            onClick={() => setPhoneSearchOpen(false)}
+            className="mt-1 rounded-full px-2 py-1.5 text-sm text-white"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
 
       <SettingsDrawer
         open={settingsOpen}

@@ -35,3 +35,12 @@ export const DEFAULT_FILTERS: Filters = { minRating: 4.0, minReviews: 100, maxRe
 export const DEFAULT_CENTER: LatLng = { latitude: 38.1157, longitude: 13.3613 }
 
 export type SearchResponse = { places: Place[]; tiles: number; fetched: number }
+
+/** A place found by typed search, used to move the map. */
+export type GeocodeResult = {
+  name: string
+  address?: string
+  location: LatLng
+  /** Google's suggested view for the place (a city is large, a café small). */
+  viewport?: { low: LatLng; high: LatLng }
+}

@@ -1,5 +1,5 @@
-import { AdvancedMarker, APIProvider, Map, Pin, type MapEvent } from '@vis.gl/react-google-maps'
-import { useRef } from 'react'
+import { AdvancedMarker, APIProvider, Map, Pin, useMap, type MapEvent } from '@vis.gl/react-google-maps'
+import { useEffect, useRef } from 'react'
 import type { Bounds, Place } from '../../shared/types'
 import { DEFAULT_CENTER } from '../../shared/types'
 
@@ -10,11 +10,22 @@ type Props = {
   onBoundsIdle: (b: Bounds) => void
   onPinClick: (id: string) => void
   onPinHover: (id: string | null) => void
+  /** Receives the google.maps.Map once it exists, so the app can move it (e.g. after a typed search). */
+  onMap?: (map: google.maps.Map | null) => void
+}
+
+function MapHandle({ onMap }: { onMap?: (map: google.maps.Map | null) => void }) {
+  const map = useMap()
+  useEffect(() => {
+    onMap?.(map)
+    return () => onMap?.(null)
+  }, [map, onMap])
+  return null
 }
 
 const DEBOUNCE_MS = 600
 
-export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, onPinHover }: Props) {
+export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, onPinHover, onMap }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
 
@@ -68,10 +79,11 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, 
             ) : null,
           )}
         </Map>
+        <MapHandle onMap={onMap} />
         <button
           type="button"
           onClick={searchNow}
-          className="absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-stone-950/85 px-4 py-2 text-sm text-stone-100 shadow-lg backdrop-blur hover:bg-stone-900 md:top-4"
+          className="absolute bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-stone-950/85 px-4 py-2 text-sm text-stone-100 shadow-lg backdrop-blur hover:bg-stone-900"
         >
           Search this area
         </button>

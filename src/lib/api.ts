@@ -1,4 +1,4 @@
-import type { Bounds, Filters, SearchResponse } from '../../shared/types'
+import type { Bounds, Filters, GeocodeResult, SearchResponse } from '../../shared/types'
 import type { ClassifyResponse } from '../../shared/labels'
 import type { Place } from '../../shared/types'
 
@@ -62,3 +62,13 @@ export function classifyPlace(place: Place): Promise<ClassifyResponse> {
 
 export const photoSrc = (name: string, width: number) =>
   `/api/photo?name=${encodeURIComponent(name)}&w=${width}`
+
+export async function geocode(query: string, bounds: Bounds | null): Promise<GeocodeResult> {
+  return json(
+    await fetch('/api/geocode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, bounds }),
+    }),
+  )
+}
