@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* One typeface for the whole app: Host Grotesk, a free, refined neo-grotesk (self-hosted). */
+@import "@fontsource-variable/host-grotesk";
+
+/*
+ * A wanderer's directory, always at evening: near-black ground, light ink.
+ * Neutrals are warm; there is no accent colour: actions and links use the text colour itself.
+ */
+:root {
+  --ground: #151412;
+  --ink: #ece8df;
+  --muted: #a39d92;
+  --rule: #ece8df;
+  --sunk: #24221f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-sunk: var(--sunk);
+  --font-sans: 'Host Grotesk Variable', Helvetica, Arial, sans-serif;
+}
+
 html,
 body,
 #root {
@@ -8,12 +33,48 @@ body,
 
 body {
   margin: 0;
-  background: #0c0a09;
-  color: #f5f5f4;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: 'Host Grotesk Variable', Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  caret-color: var(--ink);
 }
 
-/* Two overlapping range inputs acting as one min/max slider: only the thumbs take pointer input. */
+/* Browser surfaces carry the palette too (in the base layer, so utilities like outline-none still win). */
+@layer base {
+  ::selection {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-color: var(--muted) var(--ground);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+/* Restaurant names: the same typeface as the notes, just larger. */
+.place-name {
+  font-family: 'Host Grotesk Variable', Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-size: 1.25rem; /* 20px */
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .place-name { font-size: 1.5rem; }
+}
+
+/* Range inputs, drawn as ink: a 1px track and square thumbs. */
+input[type='range'] {
+  accent-color: var(--ink);
+}
 .dual-range input[type='range'] {
   position: absolute;
   inset: 0;
@@ -27,23 +88,22 @@ body {
 .dual-range input[type='range']::-webkit-slider-thumb {
   pointer-events: auto;
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background: #fbbf24;
-  border: 2px solid #0c0a09;
+  width: 18px;
+  height: 18px;
+  background: var(--ground);
+  border: 1px solid var(--ink);
   cursor: pointer;
 }
 .dual-range input[type='range']::-moz-range-thumb {
   pointer-events: auto;
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background: #fbbf24;
-  border: 2px solid #0c0a09;
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--ground);
+  border: 1px solid var(--ink);
   cursor: pointer;
 }
 .dual-range input[type='range']:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

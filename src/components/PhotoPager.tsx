@@ -29,7 +29,7 @@ export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager(
     >
       <div className="h-full w-full shrink-0 snap-start snap-always">{collage}</div>
       {pages.map((i) => (
-        <div key={i} className="h-full w-full shrink-0 snap-start snap-always bg-stone-900">
+        <div key={i} className="h-full w-full shrink-0 snap-start snap-always bg-sunk">
           <PageImage src={photoSrc(photos[i].name, 1600)} alt={alt} />
         </div>
       ))}
@@ -50,11 +50,11 @@ function PageImage({ src, alt }: { src: string; alt: string }) {
   )
 }
 
-/** Small page dots; clickable so mouse users (no sideways wheel) can page too. */
+/** Small page marks; clickable so mouse users (no sideways wheel) can page too. */
 export function PagerDots({ count, page, onSelect }: { count: number; page: number; onSelect: (page: number) => void }) {
   if (count < 2) return null
   return (
-    <div className="mb-3 flex items-center gap-1.5" role="tablist" aria-label="Photos">
+    <div className="flex items-center" role="tablist" aria-label="Photos">
       {Array.from({ length: count }, (_, i) => (
         <button
           key={i}
@@ -63,9 +63,9 @@ export function PagerDots({ count, page, onSelect }: { count: number; page: numb
           aria-selected={i === page}
           aria-label={i === 0 ? 'Collage' : `Photo ${i}`}
           onClick={() => onSelect(i)}
-          className="flex h-5 items-center px-0.5"
+          className="flex size-6 items-center justify-center"
         >
-          <span className={`block h-1.5 rounded-full transition-all ${i === page ? 'w-4 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'}`} />
+          <span className={`block size-2 border border-ink ${i === page ? 'bg-ink' : 'bg-transparent'}`} />
         </button>
       ))}
     </div>

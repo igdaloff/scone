@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "helvetica",
+        "createdAt": "2026-12-05T06:00:27.524Z",
+        "reason": "agent decision from approved brief: client's strongest thread is the handmade honesty of Gossip's Web (plain Arial UI); UI text stays deliberately plain while restaurant names carry the character"
+      }
+    ]
+  }
+}

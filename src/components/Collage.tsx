@@ -45,7 +45,7 @@ export function Collage({ photos, order, tall, alt }: Props) {
 function CollageImage({ src, area, alt, eager }: { src: string; area: string; alt: string; eager: boolean }) {
   const [loaded, setLoaded] = useState(false)
   return (
-    <div className="relative min-h-0 min-w-0 overflow-hidden bg-stone-900" style={{ gridArea: area }}>
+    <div className="relative min-h-0 min-w-0 overflow-hidden bg-sunk" style={{ gridArea: area }}>
       <img
         src={src}
         alt={alt}

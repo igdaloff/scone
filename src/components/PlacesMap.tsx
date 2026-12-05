@@ -25,6 +25,10 @@ function MapHandle({ onMap }: { onMap?: (map: google.maps.Map | null) => void })
 
 const DEBOUNCE_MS = 600
 
+// Mirrors --ink and --ground in index.css (Pin takes literal colours).
+const INK = '#ece8df'
+const GROUND = '#151412'
+
 export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, onPinHover, onMap }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
@@ -69,11 +73,12 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, 
                 onMouseEnter={() => onPinHover(p.id)}
                 onMouseLeave={() => onPinHover(null)}
               >
+                {/* Classic pins in the app's two colours: light by default, inverted and larger when selected. */}
                 <Pin
-                  background={activeId === p.id ? '#f59e0b' : '#e7e5e4'}
-                  borderColor="#1c1917"
-                  glyphColor="#1c1917"
-                  scale={activeId === p.id ? 1.35 : 0.85}
+                  background={activeId === p.id ? GROUND : INK}
+                  borderColor={activeId === p.id ? INK : GROUND}
+                  glyphColor={activeId === p.id ? INK : GROUND}
+                  scale={activeId === p.id ? 1.3 : 0.9}
                 />
               </AdvancedMarker>
             ) : null,
@@ -83,9 +88,9 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, 
         <button
           type="button"
           onClick={searchNow}
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-stone-950/85 px-4 py-2 text-sm text-stone-100 shadow-lg backdrop-blur hover:bg-stone-900"
+          className="absolute top-4 left-1/2 -translate-x-1/2 whitespace-nowrap md:top-auto md:bottom-10 border border-rule bg-ground px-3 py-2 text-sm text-ink hover:bg-ink hover:text-ground"
         >
-          Search this area
+          search this area
         </button>
       </div>
     </APIProvider>

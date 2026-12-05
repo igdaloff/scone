@@ -4,7 +4,7 @@ import { isVibe, type PhotoLabel } from '../shared/labels'
 import { DEFAULT_CENTER, type Bounds, type GeocodeResult, type Place } from '../shared/types'
 import { PlaceCard } from './components/PlaceCard'
 import { PlacesMap } from './components/PlacesMap'
-import { SearchBox, SearchIcon } from './components/SearchBox'
+import { SearchBox } from './components/SearchBox'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { geocode, getConfig, searchPlaces } from './lib/api'
 import { loadSettings, saveSettings, toFilters, type Settings } from './lib/settings'
@@ -32,6 +32,18 @@ export default function App() {
   }, [])
   const inflight = useRef<AbortController | null>(null)
   const feedRef = useRef<HTMLElement>(null)
+  // Width of the feed's scrollbar (0 with overlay scrollbars, ~15px with always-visible ones),
+  // so floating buttons sit beside it rather than on top of it.
+  const [scrollbarW, setScrollbarW] = useState(0)
+  useEffect(() => {
+    const el = feedRef.current
+    if (!el) return
+    const measure = () => setScrollbarW(el.offsetWidth - el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const lastBounds = useRef<Bounds | null>(null)
   const settingsRef = useRef(settings)
 
@@ -138,11 +150,23 @@ export default function App() {
     )
   }
 
+  // Phone controls: shown in each entry where "Open in Map" used to be, and over the map when it is open.
+  const phoneActions = (
+    <>
+      <button type="button" onClick={() => setPhoneSearchOpen(true)} className={ACTION}>
+        search
+      </button>
+      <button type="button" onClick={() => setMapOpen((v) => !v)} aria-pressed={mapOpen} className={ACTION}>
+        {mapOpen ? 'list' : 'map'}
+      </button>
+    </>
+  )
+
   return (
-    <div className="relative h-full overflow-hidden bg-stone-950 md:flex">
+    <div className="relative flex h-full flex-col overflow-hidden bg-ground text-ink md:flex-row">
       {/* Map: a narrow column on desktop; on phones it sits behind the feed until toggled. */}
       <div
-        className={`fixed inset-0 md:relative md:inset-auto md:h-full md:w-[28%] md:max-w-[480px] md:shrink-0 ${
+        className={`fixed inset-0 md:relative md:inset-auto md:h-full md:w-[28%] md:max-w-[480px] md:shrink-0 md:border-r md:border-rule ${
           mapOpen ? 'z-20' : 'z-0'
         }`}
       >
@@ -158,15 +182,15 @@ export default function App() {
             onMap={onMap}
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-stone-900 p-6 text-center text-sm text-stone-500">
-            {mapsKey === undefined ? 'Loading map…' : 'Map unavailable: GOOGLE_MAPS_BROWSER_KEY is not set.'}
+          <div className="flex h-full items-center justify-center bg-sunk p-6 text-center text-sm text-muted">
+            {mapsKey === undefined ? 'Unfolding the map…' : 'No map key set (GOOGLE_MAPS_BROWSER_KEY).'}
           </div>
         )}
       </div>
 
       <main
         ref={feedRef}
-        className={`relative z-10 h-full snap-y snap-mandatory overflow-y-auto overscroll-contain bg-stone-950 md:flex-1 md:snap-none ${
+        className={`relative z-10 min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-ground md:h-full md:snap-none ${
           mapOpen ? 'pointer-events-none invisible md:pointer-events-auto md:visible' : ''
         }`}
       >
@@ -177,12 +201,12 @@ export default function App() {
           </>
         )}
         {status === 'error' && (
-          <Message>Something went wrong loading restaurants ({error}). Try moving the map or reloading.</Message>
+          <Message>Lost the signal ({error}). Move the map or try again.</Message>
         )}
         {status === 'done' && visible.length === 0 && (
           <Message>
-            No places here match. Zoom out to widen the area, or{' '}
-            <button type="button" onClick={() => setSettingsOpen(true)} className="underline underline-offset-4">
+            Empty street. Try the next one over, or{' '}
+            <button type="button" onClick={() => setSettingsOpen(true)} className="text-ink underline">
               loosen the filters
             </button>
             .
@@ -194,52 +218,36 @@ export default function App() {
             place={p}
             labels={labels[p.id]}
             tall={!isDesktop}
-            active={activeId === p.id}
+            actions={phoneActions}
             onLabels={onLabels}
             onHover={setActiveId}
           />
         ))}
       </main>
 
-      {/* Floating chrome */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between p-3 pr-[3.75rem] md:left-[min(28%,480px)]">
-        <p className="pointer-events-auto flex h-9 items-center rounded-full bg-black/55 px-3 text-sm font-semibold tracking-tight text-white backdrop-blur">
-          Scone
-          <span className="ml-2 font-normal text-stone-300" aria-live="polite">
-            {status === 'loading' ? 'searching…' : status === 'done' ? `${visible.length} places` : ''}
-          </span>
-        </p>
-        <div className="pointer-events-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPhoneSearchOpen(true)}
-            aria-label="Search a place"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 backdrop-blur md:hidden"
-          >
-            <SearchIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setMapOpen((v) => !v)}
-            className="h-9 rounded-full bg-black/55 px-4 text-sm text-white backdrop-blur md:hidden"
-          >
-            {mapOpen ? 'List' : 'Map'}
-          </button>
-        </div>
-      </div>
+      {/* No visible count; screen readers still hear search progress. */}
+      <p className="sr-only" aria-live="polite">
+        {status === 'loading' ? 'Searching…' : status === 'done' ? `${visible.length} places` : ''}
+      </p>
 
-      {/* Gear sits on its own, the same distance (12px) from the top and right edges of the window. */}
+      {/* Phone, map open: the same two controls sit bottom-right over the map. */}
+      {mapOpen && (
+        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex gap-2 md:hidden">{phoneActions}</div>
+      )}
+
+      {/* Gear sits on its own, 12px from the top and from the right edge of the visible area (left of any scrollbar). */}
       <button
         type="button"
         onClick={() => setSettingsOpen(true)}
         aria-label="Settings"
-        className="fixed right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/70"
+        style={{ right: `calc(0.75rem + ${scrollbarW}px)` }}
+        className="fixed top-3 z-30 flex h-9 w-9 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
       >
         <GearIcon />
       </button>
 
       {phoneSearchOpen && (
-        <div className="fixed inset-x-0 top-0 z-40 flex items-start gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 pb-8 md:hidden">
+        <div className="fixed inset-x-0 top-0 z-40 flex items-start gap-2 border-b border-rule bg-ground p-3 md:hidden">
           <SearchBox
             onSearch={searchPlace}
             autoFocus
@@ -249,9 +257,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setPhoneSearchOpen(false)}
-            className="mt-1 rounded-full px-2 py-1.5 text-sm text-white"
+            className="h-10 px-2 text-sm text-ink underline"
           >
-            Cancel
+            cancel
           </button>
         </div>
       )}
@@ -266,12 +274,14 @@ export default function App() {
   )
 }
 
+const ACTION = 'h-9 border border-rule bg-ground px-3.5 text-[15px] text-ink hover:bg-ink hover:text-ground'
+
 function SkeletonCard() {
-  return <div className="h-[100svh] w-full animate-pulse border-b border-stone-950 bg-stone-900 md:h-[86vh]" />
+  return <div className="h-[100svh] w-full animate-pulse border-b border-ground bg-sunk md:h-[86vh]" />
 }
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full items-center justify-center p-8 text-center text-stone-400">{children}</p>
+  return <p className="flex h-full items-center justify-center p-8 text-center text-[15px] text-muted">{children}</p>
 }
 
 function GearIcon() {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { vibeOrder, type PhotoLabel } from '../../shared/labels'
 import type { AuthorAttribution, Place } from '../../shared/types'
 import { classifyPlace } from '../lib/api'
+import { kindLabel } from '../lib/kinds'
 import { Collage } from './Collage'
 import { PagerDots, PhotoPager } from './PhotoPager'
 import { MAX_COLLAGE } from './collageTemplates'
@@ -17,12 +18,13 @@ type Props = {
   place: Place
   labels: PhotoLabel[] | undefined
   tall: boolean
-  active: boolean
+  /** Phone-only controls shown in the entry's last row (search, map). */
+  actions?: React.ReactNode
   onLabels: (id: string, labels: PhotoLabel[]) => void
   onHover: (id: string | null) => void
 }
 
-export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Props) {
+export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: Props) {
   const ref = useRef<HTMLElement>(null)
   const pagerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -53,8 +55,10 @@ export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Pr
 
   const photos = place.photos ?? []
   const order = labels ? vibeOrder(labels).slice(0, MAX_COLLAGE) : []
+  // Google requires photographer credits wherever a Places photo is shown.
   const credits = uniqueAuthors(order.map((i) => photos[i]?.authorAttributions ?? []).flat())
-  const name = place.displayName?.text ?? 'Unnamed'
+  // Google names often carry a tagline after " | " (e.g. "Fuddìa Palermo | Aperitivi e gusto siciliano"); the entry shows the name.
+  const name = (place.displayName?.text ?? 'Unnamed').split(' | ')[0].trim()
 
   return (
     <article
@@ -63,34 +67,33 @@ export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Pr
       data-place-id={place.id}
       onMouseEnter={() => onHover(place.id)}
       onMouseLeave={() => onHover(null)}
-      className={`relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-stone-900 md:h-[86vh] md:snap-align-none ${
-        active ? 'md:outline md:outline-2 md:-outline-offset-2 md:outline-amber-400' : ''
-      }`}
+      className="relative flex h-[100svh] w-full snap-start snap-always flex-col bg-ground md:h-[86vh] md:snap-align-none md:border-b md:border-rule"
     >
-      {labels && order.length > 0 ? (
-        <PhotoPager
-          ref={pagerRef}
-          collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} />}
-          photos={photos}
-          order={order}
-          alt={`Inside ${name}`}
-          onPage={setPage}
-        />
-      ) : labels ? (
-        <div className="flex h-full flex-col items-center justify-center gap-1 bg-stone-900 p-8 text-center">
-          <p className="text-stone-300">No room photos</p>
-          <p className="text-sm text-stone-500">Google only has food, drink or menu photos for this place.</p>
-        </div>
-      ) : error ? (
-        <div className="flex h-full items-center justify-center text-sm text-stone-500">Photos unavailable</div>
-      ) : (
-        <Placeholder />
-      )}
-      <Overlay
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
+        {labels && order.length > 0 ? (
+          <PhotoPager
+            ref={pagerRef}
+            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} />}
+            photos={photos}
+            order={order}
+            alt={`Inside ${name}`}
+            onPage={setPage}
+          />
+        ) : labels ? (
+          <Note>No room photos. Only food on file for this one.</Note>
+        ) : error ? (
+          <Note>Photos didn’t load.</Note>
+        ) : (
+          <Placeholder />
+        )}
+      </div>
+      <Entry
         place={place}
         name={name}
         credits={credits}
+        actions={actions}
         dots={
+          order.length > 1 && (
           <PagerDots
             count={order.length > 1 ? order.length + 1 : 0}
             page={page}
@@ -99,86 +102,114 @@ export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Pr
               el?.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
             }}
           />
+          )
         }
       />
     </article>
   )
 }
 
-/** Neutral blurred placeholder; never shows unlabelled photos (they could be food). */
+/** Neutral placeholder; never shows unlabelled photos (they could be food). */
 function Placeholder() {
   return (
     <div className="grid h-full w-full grid-cols-[2fr_1fr] grid-rows-2" aria-label="Loading photos">
-      <div className="row-span-2 animate-pulse bg-stone-800/80 blur-sm" />
-      <div className="animate-pulse bg-stone-800/60 blur-sm" />
-      <div className="animate-pulse bg-stone-800/40 blur-sm" />
+      <div className="row-span-2 animate-pulse bg-sunk" />
+      <div className="animate-pulse border-l border-ground bg-sunk" />
+      <div className="animate-pulse border-l border-t border-ground bg-sunk" />
     </div>
   )
 }
 
-function Overlay({ place, name, credits, dots }: { place: Place; name: string; credits: AuthorAttribution[]; dots?: React.ReactNode }) {
-  const [showCredits, setShowCredits] = useState(false)
+function Note({ children }: { children: React.ReactNode }) {
+  return <p className="flex h-full items-center justify-center p-8 text-center text-[15px] text-muted">{children}</p>
+}
+
+/** The directory entry under the photos: the name and street link to the place in Google Maps; one notes line. */
+function Entry({
+  place,
+  name,
+  credits,
+  dots,
+  actions,
+}: {
+  place: Place
+  name: string
+  credits: AuthorAttribution[]
+  dots?: React.ReactNode
+  actions?: React.ReactNode
+}) {
+  const kind = kindLabel(place.primaryType)
+  const href = place.googleMapsUri
   const street = place.shortFormattedAddress?.split(',').slice(0, 2).join(',')
-  const details = [place.priceLevel ? PRICE[place.priceLevel] : null, street].filter(Boolean)
+  const notes = [
+    place.rating !== undefined ? `★ ${place.rating.toFixed(1)}` : null,
+    place.userRatingCount !== undefined ? place.userRatingCount.toLocaleString('en-US') : null,
+    place.priceLevel ? PRICE[place.priceLevel] : null,
+  ].filter((n): n is string => Boolean(n))
+  const link = (children: React.ReactNode) =>
+    href ? (
+      <a href={href} target="_blank" rel="noreferrer" className="hover:underline">
+        {children}
+      </a>
+    ) : (
+      children
+    )
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-24 md:px-8 md:pb-7">
-      <div className="pointer-events-auto flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4">
-        <div className="min-w-0">
-          {dots}
-          <h2 className="text-2xl font-semibold leading-tight tracking-tight text-white drop-shadow md:text-4xl">{name}</h2>
-          {(place.rating !== undefined || place.userRatingCount !== undefined) && (
-            <p className="mt-1.5 text-base font-semibold text-white drop-shadow md:text-xl">
-              {place.rating !== undefined && <span className="text-amber-300">★</span>}
-              {place.rating !== undefined && ` ${place.rating.toFixed(1)}`}
-              {place.rating !== undefined && place.userRatingCount !== undefined && ' · '}
-              {place.userRatingCount !== undefined && `${place.userRatingCount.toLocaleString('en-US')} reviews`}
-            </p>
-          )}
-          {details.length > 0 && <p className="mt-0.5 text-sm text-stone-300 md:text-base">{details.join(' · ')}</p>}
+    <div className="relative shrink-0 border-t border-rule px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 md:px-8 md:pb-6 md:pt-5">
+      <div className="absolute right-4 top-3 md:right-7 md:top-4">{dots}</div>
+      <h2 className={`place-name ${dots ? 'pr-20' : ''}`}>{link(name)}</h2>
+      {/* Each note moves to the next line as a unit (so a house number never strands), but still breaks inside if it is longer than a whole line. */}
+      <p className="mt-2.5 text-[15px] leading-snug tabular-nums [text-wrap:pretty] md:text-base">
+        <span className="whitespace-nowrap text-muted">{kind}</span>
+        {notes.map((n) => (
+          <span key={n}>
+            {' · '}
+            <span className="inline-block max-w-full align-top [overflow-wrap:anywhere]">{n}</span>
+          </span>
+        ))}
+        {street && (
+          <span>
+            {' · '}
+            <span className="inline-block max-w-full align-top [overflow-wrap:anywhere]">{link(street)}</span>
+          </span>
+        )}
+      </p>
+      {(credits.length > 0 || actions) && (
+        <div className="mt-4 flex items-end justify-between gap-4">
+          <Credits credits={credits} />
+          {actions && <div className="flex shrink-0 gap-2 md:hidden">{actions}</div>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {credits.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowCredits((v) => !v)}
-              aria-expanded={showCredits}
-              aria-label="Photo credits"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-sm text-white backdrop-blur hover:bg-white/25"
-            >
-              i
-            </button>
-          )}
-          {place.googleMapsUri && (
-            <a
-              href={place.googleMapsUri}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full bg-white px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-200"
-            >
-              Open in Maps ↗
-            </a>
-          )}
-        </div>
-      </div>
-      {credits.length > 0 && (
-        <p className={`pointer-events-auto mt-2 text-[11px] text-stone-300/80 ${showCredits ? '' : 'truncate'}`}>
-          Photos:{' '}
-          {credits.map((a, i) => (
-            <span key={a.uri ?? a.displayName ?? i}>
-              {i > 0 && ', '}
-              {a.uri ? (
-                <a href={a.uri} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-                  {a.displayName ?? 'Google user'}
-                </a>
-              ) : (
-                (a.displayName ?? 'Google user')
-              )}
-            </span>
-          ))}
-        </p>
       )}
     </div>
+  )
+}
+
+/** Small muted photo credits; tap to show them all, with links to each photographer. */
+function Credits({ credits }: { credits: AuthorAttribution[] }) {
+  const [open, setOpen] = useState(false)
+  if (credits.length === 0) return <span />
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen((v) => !v)}
+      aria-expanded={open}
+      className={`min-w-0 text-left text-xs text-muted ${open ? '' : 'truncate'}`}
+    >
+      photos:{' '}
+      {credits.map((a, i) => (
+        <span key={a.uri ?? a.displayName ?? i}>
+          {i > 0 && ', '}
+          {open && a.uri ? (
+            <a href={a.uri} target="_blank" rel="noreferrer" className="underline" onClick={(e) => e.stopPropagation()}>
+              {a.displayName ?? 'Google user'}
+            </a>
+          ) : (
+            (a.displayName ?? 'Google user')
+          )}
+        </span>
+      ))}
+    </button>
   )
 }
 

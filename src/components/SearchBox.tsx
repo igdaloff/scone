@@ -36,7 +36,7 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
 
   return (
     <form role="search" onSubmit={submit} className={className}>
-      <div className="flex items-center gap-2 rounded-full bg-stone-950/90 py-1 pl-4 pr-1 shadow-lg ring-1 ring-white/10 backdrop-blur focus-within:ring-amber-400/70">
+      <div className="flex items-center gap-2 border border-rule bg-ground pl-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
         <SearchIcon />
         <input
           ref={inputRef}
@@ -48,20 +48,20 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
             setError(null)
           }}
           onKeyDown={(e) => e.key === 'Escape' && onDone?.()}
-          placeholder="Search a place or neighbourhood"
+          placeholder="a place, a street, a city"
           aria-label="Search a place"
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-white placeholder:text-stone-500 focus:outline-none"
+          className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         <button
           type="submit"
           disabled={busy || !query.trim()}
-          className="shrink-0 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-stone-900 disabled:opacity-40"
+          className="h-10 shrink-0 border-l border-rule px-3 text-[15px] text-ink disabled:text-muted"
         >
-          {busy ? '…' : 'Go'}
+          {busy ? 'looking…' : 'find'}
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 rounded-lg bg-stone-950/90 px-3 py-2 text-sm text-red-300 shadow-lg">
+        <p role="alert" className="mt-2 border border-rule bg-ground px-3 py-2 text-sm text-ink">
           {error}
         </p>
       )}
@@ -71,7 +71,7 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
 
 export function SearchIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-stone-400">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-muted">
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
     </svg>
