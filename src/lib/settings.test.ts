@@ -17,6 +17,11 @@ describe('sanitize', () => {
     expect(s).toMatchObject({ minReviews: 100, maxReviews: 3000 })
     expect(sanitize({ maxReviews: 5_000_000 }).maxReviews).toBe(NO_LIMIT)
   })
+  it('keeps open now on unless explicitly switched off', () => {
+    expect(sanitize({}).openNow).toBe(true)
+    expect(sanitize({ openNow: 'no' }).openNow).toBe(true)
+    expect(sanitize({ openNow: false }).openNow).toBe(false)
+  })
   it('keeps the toggle only when strictly true', () => {
     expect(sanitize({ showNoVibe: true }).showNoVibe).toBe(true)
     expect(sanitize({ showNoVibe: 'yes' }).showNoVibe).toBe(false)

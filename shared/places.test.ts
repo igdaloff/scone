@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { applyFilters, mergeById, passesFilters, sortPlaces } from './places'
 import { DEFAULT_FILTERS, type Place } from './types'
 
-const place = (id: string, rating?: number, userRatingCount?: number): Place => ({ id, rating, userRatingCount })
+const place = (id: string, rating?: number, userRatingCount?: number, openNow: boolean | null = true): Place => ({
+  id,
+  rating,
+  userRatingCount,
+  // null = Google has no hours for the place
+  currentOpeningHours: openNow === null ? undefined : { openNow },
+})
 
 describe('passesFilters (defaults: 4.0+, 100–3,000 reviews)', () => {
   it.each([
@@ -22,6 +28,19 @@ describe('passesFilters (defaults: 4.0+, 100–3,000 reviews)', () => {
   it('applyFilters keeps only passing places, in order', () => {
     const list = [place('a', 4.5, 500), place('b', 3.5, 500), place('c', 4.1, 5000), place('d', 4.0, 100)]
     expect(applyFilters(list, DEFAULT_FILTERS).map((p) => p.id)).toEqual(['a', 'd'])
+  })
+})
+
+describe('open now', () => {
+  it('is on by default and keeps only places open right now', () => {
+    expect(passesFilters(place('a', 4.5, 500, true), DEFAULT_FILTERS)).toBe(true)
+    expect(passesFilters(place('a', 4.5, 500, false), DEFAULT_FILTERS)).toBe(false)
+    expect(passesFilters(place('a', 4.5, 500, null), DEFAULT_FILTERS)).toBe(false)
+  })
+  it('lets closed and unknown places through when turned off', () => {
+    const f = { ...DEFAULT_FILTERS, openNow: false }
+    expect(passesFilters(place('a', 4.5, 500, false), f)).toBe(true)
+    expect(passesFilters(place('a', 4.5, 500, null), f)).toBe(true)
   })
 })
 

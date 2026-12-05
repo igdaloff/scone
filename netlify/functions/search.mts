@@ -17,6 +17,8 @@ const FIELD_MASK = [
   'priceLevel',
   'primaryType',
   'shortFormattedAddress',
+  // Same billing tier as rating; only the open/closed flag is requested.
+  'currentOpeningHours.openNow',
 ]
   .map((f) => `places.${f}`)
   .join(',')
@@ -58,7 +60,9 @@ function parseFilters(raw: Partial<Filters> | undefined): Filters {
   const minRating = clamp(raw?.minRating, 0, 5, DEFAULT_FILTERS.minRating)
   const minReviews = clamp(raw?.minReviews, 0, 1_000_000, DEFAULT_FILTERS.minReviews)
   const maxReviews = clamp(raw?.maxReviews, minReviews, 1_000_000, DEFAULT_FILTERS.maxReviews)
-  return { minRating, minReviews, maxReviews }
+  // Open now is on unless the client explicitly turns it off.
+  const openNow = raw?.openNow !== false
+  return { minRating, minReviews, maxReviews, openNow }
 }
 
 export default async (req: Request) => {

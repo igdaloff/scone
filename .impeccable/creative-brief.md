@@ -23,14 +23,14 @@ Gossip's Web, cheap.urls.loan, Anthony Hobday's safe rules, anhvn Media Diary. T
 **One typeface for everything: Host Grotesk** (free, self-hosted; client asked for free fonts only). Names are a step larger than the notes, regular weight and casing.
 
 ## Colour
-Near-monochrome, so the room photos supply the colour. No accent colour (client revision): actions, links and underlines use the text colour. No colour markers for the kind of place (client revision); map pins are Google's classic pins in the app's ink and ground. The map keeps Google's dark style by client choice.
+Near-monochrome, so the room photos supply the colour. No accent colour (client revision): actions, links and underlines use the text colour. No colour markers for the kind of place (client revision); map pins are Google's classic pins in the app's ink and ground. The map keeps Google's dark style by client choice. The one exception to no accent: the familiar blue you-are-here dot (client request).
 
 ## Never
 - Luxury or snobby: no gold, no velvet rope.
 - Cute or gimmicky: no mascots, jokes or novelty interactions.
 
 ## What doesn't change
-- The layout the client likes: full-screen flush collages, sideways photo paging, the map beside or behind the feed, the settings drawer, place search.
+- The layout: flush collages; on phones the map fills the top half and restaurants swipe sideways in the bottom half (client revision); on desktop the map column beside a vertical feed; settings drawer; place search; a locate-me button with a blue dot.
 - No Scone branding inside the app.
 - Google photo credits stay visible (required by Google's terms; client confirmed).
 

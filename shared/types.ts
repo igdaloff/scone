@@ -25,11 +25,13 @@ export type Place = {
   priceLevel?: string
   primaryType?: string
   shortFormattedAddress?: string
+  /** Requested as currentOpeningHours.openNow; absent when Google has no hours for the place. */
+  currentOpeningHours?: { openNow?: boolean }
 }
 
-export type Filters = { minRating: number; minReviews: number; maxReviews: number }
+export type Filters = { minRating: number; minReviews: number; maxReviews: number; openNow: boolean }
 
-export const DEFAULT_FILTERS: Filters = { minRating: 4.0, minReviews: 100, maxReviews: 3000 }
+export const DEFAULT_FILTERS: Filters = { minRating: 4.0, minReviews: 100, maxReviews: 3000, openNow: true }
 
 /** Quattro Canti, Palermo. */
 export const DEFAULT_CENTER: LatLng = { latitude: 38.1157, longitude: 13.3613 }

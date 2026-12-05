@@ -120,6 +120,17 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
         </section>
 
         <label className="flex cursor-pointer items-center justify-between gap-4">
+          <span className="text-sm text-muted">Open now</span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={settings.openNow}
+            onChange={(e) => onChange({ ...settings, openNow: e.target.checked })}
+            className="size-5 accent-[var(--ink)]"
+          />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between gap-4">
           <span className="text-sm text-muted">Show places with no room photos</span>
           <input
             type="checkbox"

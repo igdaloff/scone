@@ -30,7 +30,7 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(0)
 
-  // Label photos once the card is within ~1.5 screens, so places without room photos drop out before you reach them.
+  // Label photos once the card is within ~1.5 screens (sideways on phones, down the feed on desktop), so places without room photos drop out before you reach them.
   useEffect(() => {
     if (labels) return
     const el = ref.current
@@ -44,7 +44,7 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
           .then((r) => !cancelled && onLabels(place.id, r.labels))
           .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : String(e)))
       },
-      { rootMargin: '150% 0px' },
+      { rootMargin: '150%' },
     )
     io.observe(el)
     return () => {
@@ -67,7 +67,7 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
       data-place-id={place.id}
       onMouseEnter={() => onHover(place.id)}
       onMouseLeave={() => onHover(null)}
-      className="relative flex h-[100svh] w-full snap-start snap-always flex-col bg-ground md:h-[86vh] md:border-b md:border-rule"
+      className="relative flex h-full w-full shrink-0 snap-start snap-always flex-col bg-ground md:h-[86vh] md:border-b md:border-rule"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
         {labels && order.length > 0 ? (

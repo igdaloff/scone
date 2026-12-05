@@ -1,5 +1,5 @@
 import { AdvancedMarker, APIProvider, Map, Pin, useMap, type MapEvent } from '@vis.gl/react-google-maps'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Bounds, Place } from '../../shared/types'
 import { DEFAULT_CENTER } from '../../shared/types'
 
@@ -29,9 +29,111 @@ const DEBOUNCE_MS = 600
 const INK = '#ece8df'
 const GROUND = '#151412'
 
+type Fix = { lat: number; lng: number; accuracy: number }
+
+/**
+ * "You are here": a locate button plus the familiar blue dot.
+ * The first tap asks for permission and centres the map on you (which searches there).
+ * If permission was already granted on an earlier visit, the dot shows without asking.
+ */
+function useUserLocation() {
+  const [fix, setFix] = useState<Fix | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const watchId = useRef<number | null>(null)
+  const onFirstFix = useRef<((f: Fix) => void) | null>(null)
+
+  const start = (then?: (f: Fix) => void) => {
+    if (!('geolocation' in navigator)) {
+      setError('No location on this device.')
+      return
+    }
+    onFirstFix.current = then ?? null
+    if (watchId.current !== null) {
+      if (fix && then) then(fix)
+      onFirstFix.current = fix ? null : onFirstFix.current
+      return
+    }
+    watchId.current = navigator.geolocation.watchPosition(
+      (p) => {
+        const f = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }
+        setFix(f)
+        setError(null)
+        onFirstFix.current?.(f)
+        onFirstFix.current = null
+      },
+      (e) => {
+        setError(e.code === e.PERMISSION_DENIED ? 'Location is off for this site.' : 'Couldn’t find you just now.')
+        if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current)
+        watchId.current = null
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 },
+    )
+  }
+
+  // Show the dot straight away when the visitor allowed location before.
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((s) => s.state === 'granted' && start())
+      .catch(() => {})
+    return () => {
+      if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current)
+    }
+    // A one-time check on mount; start() is only called again from the locate button.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Clear the error note after a few seconds.
+  useEffect(() => {
+    if (!error) return
+    const t = setTimeout(() => setError(null), 4000)
+    return () => clearTimeout(t)
+  }, [error])
+
+  return { fix, error, start }
+}
+
+function LocateControl({ location }: { location: ReturnType<typeof useUserLocation> }) {
+  const map = useMap()
+  const locate = () =>
+    location.start((f) => {
+      map?.setCenter({ lat: f.lat, lng: f.lng })
+      if ((map?.getZoom() ?? 0) < 15) map?.setZoom(16)
+    })
+  return (
+    <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2 md:bottom-10 md:right-4">
+      {location.error && (
+        <p role="status" className="border border-rule bg-ground px-2.5 py-1.5 text-xs text-ink">
+          {location.error}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={locate}
+        aria-label="Show where I am"
+        title="Show where I am"
+        className="flex size-9 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+      >
+        <LocateIcon />
+      </button>
+    </div>
+  )
+}
+
+function LocateIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  )
+}
+
 export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, onPinHover, onMap }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
+  const location = useUserLocation()
 
   const handleIdle = (ev: MapEvent) => {
     const b = ev.map.getBounds()
@@ -83,12 +185,22 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, 
               </AdvancedMarker>
             ) : null,
           )}
+          {location.fix && (
+            // The one blue in the app, by request: the familiar "you are here" dot.
+            <AdvancedMarker position={{ lat: location.fix.lat, lng: location.fix.lng }} zIndex={2000} title="You are here">
+              <span className="relative block size-4">
+                <span className="absolute -inset-2 rounded-full bg-[#1a73e8]/25" aria-hidden="true" />
+                <span className="absolute inset-0 rounded-full border-2 border-white bg-[#1a73e8] shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
+              </span>
+            </AdvancedMarker>
+          )}
         </Map>
         <MapHandle onMap={onMap} />
+        <LocateControl location={location} />
         <button
           type="button"
           onClick={searchNow}
-          className="absolute top-4 left-1/2 -translate-x-1/2 whitespace-nowrap md:top-auto md:bottom-10 border border-rule bg-ground px-3 py-2 text-sm text-ink hover:bg-ink hover:text-ground"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border border-rule bg-ground px-3 py-2 text-sm text-ink hover:bg-ink hover:text-ground md:bottom-10"
         >
           search this area
         </button>

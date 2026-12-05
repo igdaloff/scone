@@ -15,6 +15,7 @@ type Props = {
 /**
  * Horizontal, snap-scrolling pages: the collage first, then each room photo full-bleed.
  * With a single photo the collage already shows it full-size, so there are no extra pages.
+ * On phones, sideways swipes move between restaurants, so these pages change only via the dots there.
  */
 export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager({ collage, photos, order, alt, onPage }, ref) {
   const pages = order.length > 1 ? order : []
@@ -25,7 +26,7 @@ export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager(
         const el = e.currentTarget
         onPage(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
       }}
-      className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex h-full w-full snap-x snap-mandatory overflow-x-hidden overflow-y-hidden md:overflow-x-auto md:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <div className="h-full w-full shrink-0 snap-start snap-always">{collage}</div>
       {pages.map((i) => (

@@ -20,10 +20,8 @@ export default function App() {
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [mapOpen, setMapOpen] = useState(false)
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false)
   const mapRef = useRef<google.maps.Map | null>(null)
   /** Set after a typed search already searched the new area, so the map's next idle doesn't search it again. */
   const skipNextIdle = useRef(false)
@@ -58,7 +56,7 @@ export default function App() {
       const res = await searchPlaces(bounds, toFilters(settingsRef.current), ctrl.signal)
       setPlaces(res.places)
       setStatus('done')
-      feedRef.current?.scrollTo({ top: 0 })
+      feedRef.current?.scrollTo({ top: 0, left: 0 })
     } catch (e) {
       if (ctrl.signal.aborted) return
       setError(e instanceof Error ? e.message : String(e))
@@ -84,7 +82,7 @@ export default function App() {
 
   // Re-search the current area shortly after the filters stop changing (sliders fire on every step).
   // Before the first search there are no bounds yet, so this does nothing on load.
-  const filterKey = `${settings.minRating}|${settings.minReviews}|${settings.maxReviews}`
+  const filterKey = `${settings.minRating}|${settings.minReviews}|${settings.maxReviews}|${settings.openNow}`
   useEffect(() => {
     const t = setTimeout(() => lastBounds.current && runSearch(lastBounds.current), 500)
     return () => clearTimeout(t)
@@ -142,35 +140,44 @@ export default function App() {
     return null
   }
 
+  /** Pin tapped: bring that place's card into view (sideways on phones, down the feed on desktop). */
   const goToPlace = (id: string) => {
     setActiveId(id)
-    setMapOpen(false)
-    requestAnimationFrame(() =>
-      document.getElementById(`place-${id}`)?.scrollIntoView({ behavior: isDesktop ? 'smooth' : 'auto', block: 'start' }),
-    )
+    const el = document.getElementById(`place-${id}`)
+    if (!el) return
+    if (isDesktop) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    else feedRef.current?.scrollTo({ left: el.offsetLeft, behavior: 'smooth' })
   }
 
-  // Phone controls: shown in each entry where "Open in Map" used to be, and over the map when it is open.
-  const phoneActions = (
-    <>
-      <button type="button" onClick={() => setPhoneSearchOpen(true)} className={ACTION}>
-        search
-      </button>
-      <button type="button" onClick={() => setMapOpen((v) => !v)} aria-pressed={mapOpen} className={ACTION}>
-        {mapOpen ? 'list' : 'map'}
-      </button>
-    </>
-  )
+  // Phones: the card in view is the active place; its pin lights up, and the map follows if the pin is near an edge or off screen.
+  const shownIndex = useRef(-1)
+  const onFeedScroll = () => {
+    const feed = feedRef.current
+    if (isDesktop || !feed) return
+    const i = Math.round(feed.scrollLeft / Math.max(1, feed.clientWidth))
+    if (i === shownIndex.current) return
+    shownIndex.current = i
+    const place = visible[i]
+    if (!place) return
+    setActiveId(place.id)
+    const map = mapRef.current
+    const loc = place.location
+    if (map && loc && !insideComfortably(map, loc.latitude, loc.longitude)) {
+      // Following a card shouldn't re-search the area and reset the cards.
+      skipNextIdle.current = true
+      setTimeout(() => (skipNextIdle.current = false), 3000)
+      map.panTo({ lat: loc.latitude, lng: loc.longitude })
+    }
+  }
+  useEffect(() => {
+    shownIndex.current = -1
+  }, [places])
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-ground text-ink md:flex-row">
-      {/* Map: a narrow column on desktop; on phones it sits behind the feed until toggled. */}
-      <div
-        className={`fixed inset-0 md:relative md:inset-auto md:h-full md:w-[28%] md:max-w-[480px] md:shrink-0 md:border-r md:border-rule ${
-          mapOpen ? 'z-20' : 'z-0'
-        }`}
-      >
-        <SearchBox onSearch={searchPlace} className="absolute inset-x-4 top-4 z-10 hidden md:block" />
+      {/* Map: the top half on phones, a narrow column on desktop. */}
+      <div className="relative h-[50svh] shrink-0 border-b border-rule md:h-full md:w-[28%] md:max-w-[480px] md:border-b-0 md:border-r">
+        <SearchBox onSearch={searchPlace} className="absolute left-3 right-[3.75rem] top-3 z-10 md:inset-x-4 md:top-4" />
         {mapsKey ? (
           <PlacesMap
             apiKey={mapsKey}
@@ -188,11 +195,11 @@ export default function App() {
         )}
       </div>
 
+      {/* Restaurants: swipe sideways on phones, one per swipe; a vertical feed on desktop. */}
       <main
         ref={feedRef}
-        className={`relative z-10 min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-ground md:h-full ${
-          mapOpen ? 'pointer-events-none invisible md:pointer-events-auto md:visible' : ''
-        }`}
+        onScroll={onFeedScroll}
+        className="relative z-10 flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain bg-ground [scrollbar-width:none] md:block md:h-full md:snap-y md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:[scrollbar-width:auto]"
       >
         {status === 'loading' && visible.length === 0 && (
           <>
@@ -217,8 +224,7 @@ export default function App() {
             key={p.id}
             place={p}
             labels={labels[p.id]}
-            tall={!isDesktop}
-            actions={phoneActions}
+            tall={false}
             onLabels={onLabels}
             onHover={setActiveId}
           />
@@ -229,11 +235,6 @@ export default function App() {
       <p className="sr-only" aria-live="polite">
         {status === 'loading' ? 'Searching…' : status === 'done' ? `${visible.length} places` : ''}
       </p>
-
-      {/* Phone, map open: the same two controls sit bottom-right over the map. */}
-      {mapOpen && (
-        <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-30 flex gap-2 md:hidden">{phoneActions}</div>
-      )}
 
       {/* Gear sits on its own, 12px from the top and from the right edge of the visible area (left of any scrollbar). */}
       <button
@@ -246,24 +247,6 @@ export default function App() {
         <GearIcon />
       </button>
 
-      {phoneSearchOpen && (
-        <div className="fixed inset-x-0 top-0 z-40 flex items-start gap-2 border-b border-rule bg-ground p-3 md:hidden">
-          <SearchBox
-            onSearch={searchPlace}
-            autoFocus
-            onDone={() => setPhoneSearchOpen(false)}
-            className="flex-1"
-          />
-          <button
-            type="button"
-            onClick={() => setPhoneSearchOpen(false)}
-            className="h-10 px-2 text-sm text-ink underline"
-          >
-            cancel
-          </button>
-        </div>
-      )}
-
       <SettingsDrawer
         open={settingsOpen}
         settings={settings}
@@ -274,14 +257,23 @@ export default function App() {
   )
 }
 
-const ACTION = 'h-9 border border-rule bg-ground px-3.5 text-[15px] text-ink hover:bg-ink hover:text-ground'
+/** True when a point sits inside the map's view with a margin (20% each side), away from the edges and controls. */
+function insideComfortably(map: google.maps.Map, lat: number, lng: number): boolean {
+  const b = map.getBounds()
+  if (!b) return true
+  const ne = b.getNorthEast()
+  const sw = b.getSouthWest()
+  const padLat = (ne.lat() - sw.lat()) * 0.2
+  const padLng = (ne.lng() - sw.lng()) * 0.2
+  return lat < ne.lat() - padLat && lat > sw.lat() + padLat && lng < ne.lng() - padLng && lng > sw.lng() + padLng
+}
 
 function SkeletonCard() {
-  return <div className="h-[100svh] w-full animate-pulse border-b border-ground bg-sunk md:h-[86vh]" />
+  return <div className="h-full w-full shrink-0 animate-pulse bg-sunk md:h-[86vh] md:border-b md:border-ground" />
 }
 
 function Message({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full items-center justify-center p-8 text-center text-[15px] text-muted">{children}</p>
+  return <p className="flex h-full w-full shrink-0 items-center justify-center p-8 text-center text-[15px] text-muted">{children}</p>
 }
 
 function GearIcon() {

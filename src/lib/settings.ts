@@ -34,7 +34,8 @@ export function sanitize(raw: unknown): Settings {
   let minReviews = REVIEW_STEPS[reviewStepIndex(num(r.minReviews, DEFAULT_SETTINGS.minReviews))]
   let maxReviews = REVIEW_STEPS[reviewStepIndex(num(r.maxReviews, DEFAULT_SETTINGS.maxReviews))]
   if (minReviews > maxReviews) [minReviews, maxReviews] = [maxReviews, minReviews]
-  return { minRating, minReviews, maxReviews, showNoVibe: r.showNoVibe === true }
+  // Open now defaults on; only an explicit false (the toggle switched off) turns it off.
+  return { minRating, minReviews, maxReviews, openNow: r.openNow !== false, showNoVibe: r.showNoVibe === true }
 }
 
 export function loadSettings(): Settings {
@@ -54,4 +55,9 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-export const toFilters = ({ minRating, minReviews, maxReviews }: Settings): Filters => ({ minRating, minReviews, maxReviews })
+export const toFilters = ({ minRating, minReviews, maxReviews, openNow }: Settings): Filters => ({
+  minRating,
+  minReviews,
+  maxReviews,
+  openNow,
+})

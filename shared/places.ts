@@ -12,13 +12,18 @@ export function mergeById(lists: Place[][]): Place[] {
 }
 
 /** Keep places with rating >= minRating and minReviews <= reviews <= maxReviews. Missing values fail. */
+/**
+ * Keep places with rating >= minRating and minReviews <= reviews <= maxReviews. Missing values fail.
+ * With openNow on, only places Google reports as open right now pass (unknown hours fail).
+ */
 export function passesFilters(p: Place, f: Filters): boolean {
   return (
     typeof p.rating === 'number' &&
     typeof p.userRatingCount === 'number' &&
     p.rating >= f.minRating &&
     p.userRatingCount >= f.minReviews &&
-    p.userRatingCount <= f.maxReviews
+    p.userRatingCount <= f.maxReviews &&
+    (!f.openNow || p.currentOpeningHours?.openNow === true)
   )
 }
 

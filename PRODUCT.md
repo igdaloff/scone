@@ -16,7 +16,7 @@ Scone helps people **find hidden gems**: good, well-rated restaurants that aren'
 
 ## Positioning
 
-Restaurant apps sell food photos and star counts. Scone filters for places that are good but not famous (rating 4.0+, 100–3,000 reviews by default) and shows only their rooms, labelled by a vision model, so the decision is about where you'd like to sit, not what's on the plate.
+Restaurant apps sell food photos and star counts. Scone filters for places that are good but not famous and open right now (rating 4.0+, 100–3,000 reviews, open now, by default) and shows only their rooms, labelled by a vision model, so the decision is about where you'd like to sit, not what's on the plate.
 
 ## Operating Context
 
@@ -26,7 +26,7 @@ Restaurant apps sell food photos and star counts. Scone filters for places that 
 
 ## Capabilities and Constraints
 
-- Feed of full-bleed photo collages per place (1–6 room photos; most places have 1–2), swipeable to full-size photos; map linked to the feed; typed place search; settings for minimum rating, review range, and showing places with no room photos.
+- Feed of full-bleed photo collages per place (1–6 room photos; most places have 1–2), swipeable to full-size photos; map linked to the feed; typed place search; settings for minimum rating, review range, open now (on by default), and showing places with no room photos.
 - Data from Google Places API (New) only; photos fetched at display time, never stored; labels cached briefly. Google photo credits must be shown with each image.
 - Stack: Vite + React + TypeScript + Tailwind, Netlify Functions, deployed on Netlify.
 - Undecided: whether labels may be cached once public (Google terms), cost controls and bot protection before public launch.
