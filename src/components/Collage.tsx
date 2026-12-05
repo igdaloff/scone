@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { PlacePhoto } from '../../shared/types'
 import { photoSrc } from '../lib/api'
+import { openable } from '../lib/openable'
 import { MAX_COLLAGE, TALL, WIDE } from './collageTemplates'
 
 const CELLS = 'abcdef'
@@ -13,10 +14,12 @@ type Props = {
   alt: string
   /** Load the lead photo ahead of everything else (the first card). */
   priority?: boolean
+  /** Tap a photo to open it full-screen (position in `order`). */
+  onOpen?: (position: number) => void
 }
 
 /** Flush photo collage: no gaps, borders or rounding; every image covers its cell. */
-export function Collage({ photos, order, tall, alt, priority = false }: Props) {
+export function Collage({ photos, order, tall, alt, priority = false, onOpen }: Props) {
   const shown = order.slice(0, MAX_COLLAGE)
   const n = shown.length
   if (n === 0) return null
@@ -39,15 +42,34 @@ export function Collage({ photos, order, tall, alt, priority = false }: Props) {
           alt={i === 0 ? alt : ''}
           eager={i === 0}
           priority={priority && i === 0}
+          onOpen={onOpen && (() => onOpen(i))}
         />
       ))}
     </div>
   )
 }
 
-function CollageImage({ src, area, alt, eager, priority }: { src: string; area: string; alt: string; eager: boolean; priority: boolean }) {
+function CollageImage({
+  src,
+  area,
+  alt,
+  eager,
+  priority,
+  onOpen,
+}: {
+  src: string
+  area: string
+  alt: string
+  eager: boolean
+  priority: boolean
+  onOpen?: () => void
+}) {
   return (
-    <div className="relative min-h-0 min-w-0 overflow-hidden" style={{ gridArea: area }}>
+    <div
+      className={`relative min-h-0 min-w-0 overflow-hidden ${onOpen ? 'cursor-zoom-in' : ''}`}
+      style={{ gridArea: area }}
+      {...openable(onOpen)}
+    >
       <RevealImage src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} priority={priority} />
     </div>
   )
@@ -62,15 +84,18 @@ export function RevealImage({
   alt,
   loading,
   priority = false,
+  fit = 'cover',
 }: {
   src: string
   alt: string
   loading: 'eager' | 'lazy'
   priority?: boolean
+  /** cover fills the cell (cards); contain shows the whole photo (full-screen viewer). */
+  fit?: 'cover' | 'contain'
 }) {
   const [loaded, setLoaded] = useState(false)
   return (
-    <div className={`h-full w-full ${loaded ? 'bg-sunk' : 'loading-sheen'}`}>
+    <div className={`h-full w-full ${loaded ? (fit === 'cover' ? 'bg-sunk' : '') : 'loading-sheen'}`}>
       <img
         src={src}
         alt={alt}
@@ -82,7 +107,7 @@ export function RevealImage({
           if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true)
         }}
         onLoad={() => setLoaded(true)}
-        className={`reveal-image h-full w-full object-cover ${loaded ? 'is-loaded' : ''}`}
+        className={`reveal-image h-full w-full ${fit === 'cover' ? 'object-cover' : 'object-contain'} ${loaded ? 'is-loaded' : ''}`}
       />
     </div>
   )

@@ -1,6 +1,7 @@
 import { forwardRef, type ReactNode } from 'react'
 import type { PlacePhoto } from '../../shared/types'
 import { photoSrc } from '../lib/api'
+import { openable } from '../lib/openable'
 import { RevealImage } from './Collage'
 
 type Props = {
@@ -11,14 +12,17 @@ type Props = {
   order: number[]
   alt: string
   onPage: (page: number) => void
+  /** Tap a full-size page to open it in the viewer (position in `order`). */
+  onOpen?: (position: number) => void
 }
 
 /**
  * Horizontal, snap-scrolling pages: the collage first, then each room photo full-bleed.
  * With a single photo the collage already shows it full-size, so there are no extra pages.
- * On phones, sideways swipes move between restaurants, so these pages change only via the dots there.
+ * On phones this sits inside the sideways card strip, Airbnb-style: swiping on the photos pages them, and once on the
+ * last (or first) page the next swipe carries on to the neighbouring place (the browser chains a new gesture at the end).
  */
-export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager({ collage, photos, order, alt, onPage }, ref) {
+export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager({ collage, photos, order, alt, onPage, onOpen }, ref) {
   const pages = order.length > 1 ? order : []
   return (
     <div
@@ -27,11 +31,15 @@ export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager(
         const el = e.currentTarget
         onPage(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
       }}
-      className="flex h-full w-full snap-x snap-mandatory overflow-x-hidden overflow-y-hidden md:overflow-x-auto md:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden md:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <div className="h-full w-full shrink-0 snap-start snap-always">{collage}</div>
-      {pages.map((i) => (
-        <div key={i} className="h-full w-full shrink-0 snap-start snap-always">
+      {pages.map((i, n) => (
+        <div
+          key={i}
+          {...openable(onOpen && (() => onOpen(n)))}
+          className={`h-full w-full shrink-0 snap-start snap-always ${onOpen ? 'cursor-zoom-in' : ''}`}
+        >
           <RevealImage src={photoSrc(photos[i].name, 1600)} alt={alt} loading="lazy" />
         </div>
       ))}

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { vibeOrder, type PhotoLabel } from '../../shared/labels'
 import type { AuthorAttribution, Place } from '../../shared/types'
 import { classifyPlace } from '../lib/api'
 import { kindLabel } from '../lib/kinds'
 import { Collage } from './Collage'
 import { PagerDots, PhotoPager } from './PhotoPager'
+import { PhotoViewer } from './PhotoViewer'
 import { MAX_COLLAGE } from './collageTemplates'
 
 const PRICE: Record<string, string> = {
@@ -31,6 +32,9 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
   const pagerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(0)
+  /** Position in `order` open in the full-screen viewer, or null. */
+  const [viewing, setViewing] = useState<number | null>(null)
+  const closeViewer = useCallback(() => setViewing(null), [])
 
   // Label photos once the card is within ~1.5 screens (sideways on phones, down the feed on desktop), so places without room photos drop out before you reach them.
   useEffect(() => {
@@ -75,18 +79,19 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
         {labels && order.length > 0 ? (
           <PhotoPager
             ref={pagerRef}
-            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} />}
+            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={setViewing} />}
             photos={photos}
             order={order}
             alt={`Inside ${name}`}
             onPage={setPage}
+            onOpen={setViewing}
           />
         ) : labels ? (
           <Note>No room photos. Only food on file for this one.</Note>
         ) : error ? (
           <Note>Photos didn’t load.</Note>
         ) : (
-          <PhotoPlaceholder note />
+          <PhotoPlaceholder />
         )}
       </div>
       <Entry
@@ -107,36 +112,18 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
           )
         }
       />
+      {viewing !== null && <PhotoViewer photos={photos} order={order} start={viewing} name={name} onClose={closeViewer} />}
     </article>
   )
 }
 
-/**
- * Stand-in for the photos while they're sorted: the collage's shape (one large cell, two small) under a slow sheen.
- * Never shows unlabelled photos, since they could be food. With `note`, a quiet line appears if sorting takes a while
- * (a place nobody has opened before takes 2–3s).
- */
-export function PhotoPlaceholder({ note = false }: { note?: boolean }) {
-  const [slow, setSlow] = useState(false)
-  useEffect(() => {
-    if (!note) return
-    const t = setTimeout(() => setSlow(true), 1200)
-    return () => clearTimeout(t)
-  }, [note])
+/** Stand-in for the photos while they're sorted: the collage's shape (one large cell, two small) under a slow sheen. Never shows unlabelled photos, since they could be food. */
+export function PhotoPlaceholder() {
   return (
-    <div className="relative h-full w-full" role="img" aria-label="Loading photos">
-      <div className="grid h-full w-full grid-cols-2 grid-rows-[2fr_1fr] gap-px bg-ground md:grid-cols-[2fr_1fr] md:grid-rows-2">
-        <div className="loading-sheen col-span-2 md:col-span-1 md:row-span-2" />
-        <div className="loading-sheen" />
-        <div className="loading-sheen" />
-      </div>
-      {note && (
-        <p
-          className={`absolute bottom-3 left-4 text-xs text-muted transition-opacity duration-500 md:bottom-4 md:left-5 ${slow ? 'opacity-100' : 'opacity-0'}`}
-        >
-          Looking past the food…
-        </p>
-      )}
+    <div className="grid h-full w-full grid-cols-2 grid-rows-[2fr_1fr] gap-px bg-ground md:grid-cols-[2fr_1fr] md:grid-rows-2" role="img" aria-label="Loading photos">
+      <div className="loading-sheen col-span-2 md:col-span-1 md:row-span-2" />
+      <div className="loading-sheen" />
+      <div className="loading-sheen" />
     </div>
   )
 }
