@@ -9,6 +9,8 @@ type Props = {
   places: Place[]
   activeId: string | null
   onBoundsIdle: (b: Bounds) => void
+  /** The map's first settle after loading (and its re-centre on phones): the area is already searched, so only report the bounds. */
+  onSettled?: (b: Bounds) => void
   onPinClick: (id: string) => void
   onPinHover: (id: string | null) => void
   /** Receives the google.maps.Map once it exists, so the app can move it (e.g. after a typed search). */
@@ -132,24 +134,30 @@ function LocateIcon() {
   )
 }
 
-export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onPinClick, onPinHover, onMap }: Props) {
+export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onSettled, onPinClick, onPinHover, onMap }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
   const location = useUserLocation()
 
-  // Phones: the default centre starts in the middle of the visible strip, not behind the cards.
-  const centred = useRef(false)
+  // The first idle after loading is the map settling on the default area, which the app has already searched.
+  // On phones it also re-centres the default point in the visible strip (not behind the cards), which settles once more.
+  const settles = useRef(-1)
   const handleIdle = (ev: MapEvent) => {
-    if (!centred.current) {
-      centred.current = true
+    if (settles.current === -1) {
       const c = ev.map.getCenter()
-      if (c) centerVisible(ev.map, c.lat(), c.lng())
+      const moved = c ? centerVisible(ev.map, c.lat(), c.lng()) : false
+      settles.current = moved ? 2 : 1
     }
     const b = ev.map.getBounds()
     if (!b) return
     const ne = b.getNorthEast()
     const sw = b.getSouthWest()
     lastBounds.current = { north: ne.lat(), east: ne.lng(), south: sw.lat(), west: sw.lng() }
+    if (settles.current > 0) {
+      settles.current--
+      onSettled?.(lastBounds.current)
+      return
+    }
     clearTimeout(timer.current)
     timer.current = setTimeout(() => lastBounds.current && onBoundsIdle(lastBounds.current), DEBOUNCE_MS)
   }

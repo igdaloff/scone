@@ -1,6 +1,7 @@
-import { forwardRef, useState, type ReactNode } from 'react'
+import { forwardRef, type ReactNode } from 'react'
 import type { PlacePhoto } from '../../shared/types'
 import { photoSrc } from '../lib/api'
+import { RevealImage } from './Collage'
 
 type Props = {
   /** First page: the collage, unchanged. */
@@ -30,26 +31,13 @@ export const PhotoPager = forwardRef<HTMLDivElement, Props>(function PhotoPager(
     >
       <div className="h-full w-full shrink-0 snap-start snap-always">{collage}</div>
       {pages.map((i) => (
-        <div key={i} className="h-full w-full shrink-0 snap-start snap-always bg-sunk">
-          <PageImage src={photoSrc(photos[i].name, 1600)} alt={alt} />
+        <div key={i} className="h-full w-full shrink-0 snap-start snap-always">
+          <RevealImage src={photoSrc(photos[i].name, 1600)} alt={alt} loading="lazy" />
         </div>
       ))}
     </div>
   )
 })
-
-function PageImage({ src, alt }: { src: string; alt: string }) {
-  const [loaded, setLoaded] = useState(false)
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onLoad={() => setLoaded(true)}
-      className={`h-full w-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
-    />
-  )
-}
 
 /** Small page marks; clickable so mouse users (no sideways wheel) can page too. */
 export function PagerDots({ count, page, onSelect }: { count: number; page: number; onSelect: (page: number) => void }) {

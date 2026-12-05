@@ -27,7 +27,7 @@ export async function searchPlaces(bounds: Bounds, filters: Filters, signal?: Ab
 // --- Photo labels ---------------------------------------------------------
 
 
-const MAX_CONCURRENT = 3
+const MAX_CONCURRENT = 4
 let active = 0
 const waiting: Array<() => void> = []
 const inflightLabels = new Map<string, Promise<ClassifyResponse>>()

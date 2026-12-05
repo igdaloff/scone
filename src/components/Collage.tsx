@@ -11,10 +11,12 @@ type Props = {
   order: number[]
   tall: boolean
   alt: string
+  /** Load the lead photo ahead of everything else (the first card). */
+  priority?: boolean
 }
 
 /** Flush photo collage: no gaps, borders or rounding; every image covers its cell. */
-export function Collage({ photos, order, tall, alt }: Props) {
+export function Collage({ photos, order, tall, alt, priority = false }: Props) {
   const shown = order.slice(0, MAX_COLLAGE)
   const n = shown.length
   if (n === 0) return null
@@ -36,22 +38,51 @@ export function Collage({ photos, order, tall, alt }: Props) {
           area={CELLS[i]}
           alt={i === 0 ? alt : ''}
           eager={i === 0}
+          priority={priority && i === 0}
         />
       ))}
     </div>
   )
 }
 
-function CollageImage({ src, area, alt, eager }: { src: string; area: string; alt: string; eager: boolean }) {
+function CollageImage({ src, area, alt, eager, priority }: { src: string; area: string; alt: string; eager: boolean; priority: boolean }) {
+  return (
+    <div className="relative min-h-0 min-w-0 overflow-hidden" style={{ gridArea: area }}>
+      <RevealImage src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} priority={priority} />
+    </div>
+  )
+}
+
+/**
+ * A photo that waits under the loading sheen, then fades up and settles from a hair larger once it has decoded.
+ * Shared by the collage and the full-size pages.
+ */
+export function RevealImage({
+  src,
+  alt,
+  loading,
+  priority = false,
+}: {
+  src: string
+  alt: string
+  loading: 'eager' | 'lazy'
+  priority?: boolean
+}) {
   const [loaded, setLoaded] = useState(false)
   return (
-    <div className="relative min-h-0 min-w-0 overflow-hidden bg-sunk" style={{ gridArea: area }}>
+    <div className={`h-full w-full ${loaded ? 'bg-sunk' : 'loading-sheen'}`}>
       <img
         src={src}
         alt={alt}
-        loading={eager ? 'eager' : 'lazy'}
+        loading={loading}
+        decoding="async"
+        fetchPriority={priority ? 'high' : 'auto'}
+        // A cached image can finish before React attaches onLoad; catch it on mount.
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true)
+        }}
         onLoad={() => setLoaded(true)}
-        className={`h-full w-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        className={`reveal-image h-full w-full object-cover ${loaded ? 'is-loaded' : ''}`}
       />
     </div>
   )

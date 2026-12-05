@@ -18,13 +18,15 @@ type Props = {
   place: Place
   labels: PhotoLabel[] | undefined
   tall: boolean
+  /** The first card in the feed: its lead photo loads ahead of everything else. */
+  first?: boolean
   /** Phone-only controls shown in the entry's last row (search, map). */
   actions?: React.ReactNode
   onLabels: (id: string, labels: PhotoLabel[]) => void
   onHover: (id: string | null) => void
 }
 
-export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: Props) {
+export function PlaceCard({ place, labels, tall, first = false, actions, onLabels, onHover }: Props) {
   const ref = useRef<HTMLElement>(null)
   const pagerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +75,7 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
         {labels && order.length > 0 ? (
           <PhotoPager
             ref={pagerRef}
-            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} />}
+            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} />}
             photos={photos}
             order={order}
             alt={`Inside ${name}`}
@@ -84,7 +86,7 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
         ) : error ? (
           <Note>Photos didn’t load.</Note>
         ) : (
-          <Placeholder />
+          <PhotoPlaceholder note />
         )}
       </div>
       <Entry
@@ -109,13 +111,32 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
   )
 }
 
-/** Neutral placeholder; never shows unlabelled photos (they could be food). */
-function Placeholder() {
+/**
+ * Stand-in for the photos while they're sorted: the collage's shape (one large cell, two small) under a slow sheen.
+ * Never shows unlabelled photos, since they could be food. With `note`, a quiet line appears if sorting takes a while
+ * (a place nobody has opened before takes 2–3s).
+ */
+export function PhotoPlaceholder({ note = false }: { note?: boolean }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => setSlow(true), 1200)
+    return () => clearTimeout(t)
+  }, [note])
   return (
-    <div className="grid h-full w-full grid-cols-[2fr_1fr] grid-rows-2" aria-label="Loading photos">
-      <div className="row-span-2 animate-pulse bg-sunk" />
-      <div className="animate-pulse border-l border-ground bg-sunk" />
-      <div className="animate-pulse border-l border-t border-ground bg-sunk" />
+    <div className="relative h-full w-full" role="img" aria-label="Loading photos">
+      <div className="grid h-full w-full grid-cols-2 grid-rows-[2fr_1fr] gap-px bg-ground md:grid-cols-[2fr_1fr] md:grid-rows-2">
+        <div className="loading-sheen col-span-2 md:col-span-1 md:row-span-2" />
+        <div className="loading-sheen" />
+        <div className="loading-sheen" />
+      </div>
+      {note && (
+        <p
+          className={`absolute bottom-3 left-4 text-xs text-muted transition-opacity duration-500 md:bottom-4 md:left-5 ${slow ? 'opacity-100' : 'opacity-0'}`}
+        >
+          Looking past the food…
+        </p>
+      )}
     </div>
   )
 }

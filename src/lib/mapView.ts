@@ -23,8 +23,8 @@ function shiftPx(map: google.maps.Map): number {
   return cover > 0 ? (cover - TOP_CHROME_PX) / 2 : 0
 }
 
-/** Centre a point in the visible part of the map (animated when `smooth`). */
-export function centerVisible(map: google.maps.Map, lat: number, lng: number, smooth = false) {
+/** Centre a point in the visible part of the map (animated when `smooth`). Returns true if that needed an offset. */
+export function centerVisible(map: google.maps.Map, lat: number, lng: number, smooth = false): boolean {
   const shift = shiftPx(map)
   const proj = map.getProjection()
   const zoom = map.getZoom()
@@ -38,6 +38,7 @@ export function centerVisible(map: google.maps.Map, lat: number, lng: number, sm
   }
   if (smooth) map.panTo(target)
   else map.setCenter(target)
+  return target instanceof google.maps.LatLng
 }
 
 /** Padding for fitBounds so a whole area lands in the visible strip. */

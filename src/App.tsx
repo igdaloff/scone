@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { boundsAround, distanceM } from '../shared/geo'
 import { isVibe, type PhotoLabel } from '../shared/labels'
 import { DEFAULT_CENTER, type Bounds, type GeocodeResult, type Place } from '../shared/types'
-import { PlaceCard } from './components/PlaceCard'
+import { PhotoPlaceholder, PlaceCard } from './components/PlaceCard'
 import { PlacesMap } from './components/PlacesMap'
 import { SearchBox } from './components/SearchBox'
 import { SettingsDrawer } from './components/SettingsDrawer'
@@ -18,7 +18,8 @@ export default function App() {
   const [mapsKey, setMapsKey] = useState<string | null | undefined>(undefined)
   const [places, setPlaces] = useState<Place[]>([])
   const [labels, setLabels] = useState<Record<string, PhotoLabel[]>>({})
-  const [status, setStatus] = useState<Status>('idle')
+  // Starts as loading: the first search goes out straight away, so the cards show their skeletons from the first paint.
+  const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [settings, setSettings] = useState<Settings>(loadSettings)
@@ -71,10 +72,11 @@ export default function App() {
       .catch(() => setMapsKey(null))
   }, [])
 
-  // With no map key, search a fixed area around the default centre.
+  // Search the default area at once, without waiting for the map to load and settle (that took 1.5–2.5s).
+  // The map's first settle then only records its bounds (see onMapSettled).
   useEffect(() => {
-    if (mapsKey === null) runSearch(boundsAround(DEFAULT_CENTER, 1200))
-  }, [mapsKey, runSearch])
+    runSearch(boundsAround(DEFAULT_CENTER, INITIAL_HALF_SIZE_M))
+  }, [runSearch])
 
   useEffect(() => {
     settingsRef.current = settings
@@ -82,10 +84,15 @@ export default function App() {
   }, [settings])
 
   // Re-search the current area shortly after the filters stop changing (sliders fire on every step).
-  // Before the first search there are no bounds yet, so this does nothing on load.
+  // Only on a real change: the first search already went out on load.
   const filterKey = `${settings.minRating}|${settings.minReviews}|${settings.maxReviews}|${settings.openNow}`
+  const searchedKey = useRef(filterKey)
   useEffect(() => {
-    const t = setTimeout(() => lastBounds.current && runSearch(lastBounds.current), 500)
+    if (filterKey === searchedKey.current) return
+    const t = setTimeout(() => {
+      searchedKey.current = filterKey
+      if (lastBounds.current) runSearch(lastBounds.current)
+    }, 500)
     return () => clearTimeout(t)
   }, [filterKey, runSearch])
 
@@ -108,6 +115,11 @@ export default function App() {
     },
     [runSearch],
   )
+
+  // The map's own first settle (and its re-centre on phones) shouldn't search again; just remember the real bounds.
+  const onMapSettled = useCallback((b: Bounds) => {
+    lastBounds.current = b
+  }, [])
 
   /** Typed search: move the map to the place; the map's idle event then refreshes the feed. */
   const searchPlace = async (query: string): Promise<string | null> => {
@@ -187,13 +199,17 @@ export default function App() {
             places={visible}
             activeId={activeId}
             onBoundsIdle={onBoundsIdle}
+            onSettled={onMapSettled}
             onPinClick={goToPlace}
             onPinHover={setActiveId}
             onMap={onMap}
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-sunk p-6 text-center text-sm text-muted">
-            {mapsKey === undefined ? 'Unfolding the map…' : 'No map key set (GOOGLE_MAPS_BROWSER_KEY).'}
+          // While the map loads, a plain ground (no text over it; the cards are already loading on top).
+          <div className="h-full bg-ground md:bg-sunk">
+            {mapsKey === null && (
+              <p className="p-6 pt-20 text-center text-sm text-muted">No map key set (GOOGLE_MAPS_BROWSER_KEY).</p>
+            )}
           </div>
         )}
       </div>
@@ -225,9 +241,10 @@ export default function App() {
             .
           </Message>
         )}
-        {visible.map((p) => (
+        {visible.map((p, i) => (
           <PlaceCard
             key={p.id}
+            first={i === 0}
             place={p}
             labels={labels[p.id]}
             tall={false}
@@ -267,8 +284,23 @@ export default function App() {
 const PHONE_INSET_PX = 20
 const PHONE_GAP_PX = 8
 
+/** Roughly what the default first search covers (map at zoom 15 around the centre). */
+const INITIAL_HALF_SIZE_M = 1000
+
+/** A card-shaped stand-in while the first results arrive: the photo area plus lines where the name and notes go. */
 function SkeletonCard() {
-  return <div className="h-full w-full shrink-0 animate-pulse bg-sunk md:h-[86vh] md:border-b md:border-ground" />
+  return (
+    <div aria-hidden="true" className="flex h-full w-full shrink-0 flex-col bg-ground md:h-[86vh] md:border-b md:border-rule">
+      <div className="min-h-0 flex-1">
+        <PhotoPlaceholder />
+      </div>
+      <div className="shrink-0 border-t border-rule px-5 pb-5 pt-4 md:px-8 md:pb-6 md:pt-5">
+        <div className="loading-sheen h-5 w-2/3 max-w-72 md:h-6" />
+        <div className="loading-sheen mt-3.5 h-3.5 w-11/12 max-w-96" />
+        <div className="loading-sheen mt-5 h-2.5 w-1/3 max-w-40" />
+      </div>
+    </div>
+  )
 }
 
 function Message({ children }: { children: React.ReactNode }) {
