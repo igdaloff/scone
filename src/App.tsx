@@ -199,12 +199,13 @@ export default function App() {
       </div>
 
       {/* Restaurants: on phones, inset cards float over the map and swipe sideways, one per swipe, with the next one peeking in;
-          the strip below them keeps Google's logo and terms visible. On desktop, a vertical feed beside the map. */}
+          the strip below them (bottom-7, outside the scroller so the map gets touches there) keeps Google's logo and terms visible.
+          The scroller must take touches itself: with pointer-events off, phone browsers hand the swipe to the map. On desktop, a vertical feed beside the map. */}
       <main
         ref={feedRef}
         onScroll={onFeedScroll}
         data-map-cover
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[var(--sheet)] snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 pb-8 [scrollbar-width:none] *:pointer-events-auto *:shadow-[0_10px_30px_rgba(0,0,0,0.55)] md:pointer-events-auto md:static md:block md:h-full md:min-w-0 md:flex-1 md:snap-y md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:bg-ground md:px-0 md:pb-0 md:[scrollbar-width:auto] md:*:shadow-none"
+        className="absolute inset-x-0 bottom-7 z-10 flex h-[calc(var(--sheet)-1.75rem)] snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 [scrollbar-width:none] *:shadow-[0_10px_30px_rgba(0,0,0,0.55)] md:static md:block md:h-full md:min-w-0 md:flex-1 md:snap-y md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:bg-ground md:px-0 md:[scrollbar-width:auto] md:*:shadow-none"
       >
         {status === 'loading' && visible.length === 0 && (
           <>
