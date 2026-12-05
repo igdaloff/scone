@@ -3,6 +3,7 @@ import { vibeOrder, type PhotoLabel } from '../../shared/labels'
 import type { AuthorAttribution, Place } from '../../shared/types'
 import { classifyPlace } from '../lib/api'
 import { Collage } from './Collage'
+import { PagerDots, PhotoPager } from './PhotoPager'
 import { MAX_COLLAGE } from './collageTemplates'
 
 const PRICE: Record<string, string> = {
@@ -23,7 +24,9 @@ type Props = {
 
 export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Props) {
   const ref = useRef<HTMLElement>(null)
+  const pagerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
 
   // Label photos once the card is within ~1.5 screens, so places without room photos drop out before you reach them.
   useEffect(() => {
@@ -65,7 +68,14 @@ export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Pr
       }`}
     >
       {labels && order.length > 0 ? (
-        <Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} />
+        <PhotoPager
+          ref={pagerRef}
+          collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} />}
+          photos={photos}
+          order={order}
+          alt={`Inside ${name}`}
+          onPage={setPage}
+        />
       ) : labels ? (
         <div className="flex h-full flex-col items-center justify-center gap-1 bg-stone-900 p-8 text-center">
           <p className="text-stone-300">No room photos</p>
@@ -76,7 +86,21 @@ export function PlaceCard({ place, labels, tall, active, onLabels, onHover }: Pr
       ) : (
         <Placeholder />
       )}
-      <Overlay place={place} name={name} credits={credits} />
+      <Overlay
+        place={place}
+        name={name}
+        credits={credits}
+        dots={
+          <PagerDots
+            count={order.length > 1 ? order.length + 1 : 0}
+            page={page}
+            onSelect={(i) => {
+              const el = pagerRef.current
+              el?.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+            }}
+          />
+        }
+      />
     </article>
   )
 }
@@ -92,7 +116,7 @@ function Placeholder() {
   )
 }
 
-function Overlay({ place, name, credits }: { place: Place; name: string; credits: AuthorAttribution[] }) {
+function Overlay({ place, name, credits, dots }: { place: Place; name: string; credits: AuthorAttribution[]; dots?: React.ReactNode }) {
   const [showCredits, setShowCredits] = useState(false)
   const street = place.shortFormattedAddress?.split(',').slice(0, 2).join(',')
   const details = [place.priceLevel ? PRICE[place.priceLevel] : null, street].filter(Boolean)
@@ -101,6 +125,7 @@ function Overlay({ place, name, credits }: { place: Place; name: string; credits
     <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-24 md:px-8 md:pb-7">
       <div className="pointer-events-auto flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4">
         <div className="min-w-0">
+          {dots}
           <h2 className="text-2xl font-semibold leading-tight tracking-tight text-white drop-shadow md:text-4xl">{name}</h2>
           {(place.rating !== undefined || place.userRatingCount !== undefined) && (
             <p className="mt-1.5 text-base font-semibold text-white drop-shadow md:text-xl">

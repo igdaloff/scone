@@ -202,8 +202,8 @@ export default function App() {
       </main>
 
       {/* Floating chrome */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between p-4 md:left-[min(28%,480px)]">
-        <p className="pointer-events-auto rounded-full bg-black/55 px-3 py-1.5 text-sm font-semibold tracking-tight text-white backdrop-blur">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between p-3 pr-[3.75rem] md:left-[min(28%,480px)]">
+        <p className="pointer-events-auto flex h-9 items-center rounded-full bg-black/55 px-3 text-sm font-semibold tracking-tight text-white backdrop-blur">
           Scone
           <span className="ml-2 font-normal text-stone-300" aria-live="polite">
             {status === 'loading' ? 'searching…' : status === 'done' ? `${visible.length} places` : ''}
@@ -214,27 +214,29 @@ export default function App() {
             type="button"
             onClick={() => setPhoneSearchOpen(true)}
             aria-label="Search a place"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 backdrop-blur md:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 backdrop-blur md:hidden"
           >
             <SearchIcon />
           </button>
           <button
             type="button"
             onClick={() => setMapOpen((v) => !v)}
-            className="rounded-full bg-black/55 px-4 py-1.5 text-sm text-white backdrop-blur md:hidden"
+            className="h-9 rounded-full bg-black/55 px-4 text-sm text-white backdrop-blur md:hidden"
           >
             {mapOpen ? 'List' : 'Map'}
           </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Settings"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/70"
-          >
-            <GearIcon />
-          </button>
         </div>
       </div>
+
+      {/* Gear sits on its own, the same distance (12px) from the top and right edges of the window. */}
+      <button
+        type="button"
+        onClick={() => setSettingsOpen(true)}
+        aria-label="Settings"
+        className="fixed right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur hover:bg-black/70"
+      >
+        <GearIcon />
+      </button>
 
       {phoneSearchOpen && (
         <div className="fixed inset-x-0 top-0 z-40 flex items-start gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 pb-8 md:hidden">
