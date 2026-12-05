@@ -190,7 +190,7 @@ export default function App() {
 
       <main
         ref={feedRef}
-        className={`relative z-10 min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-ground md:h-full md:snap-none ${
+        className={`relative z-10 min-h-0 flex-1 snap-y snap-proximity overflow-y-auto overscroll-contain bg-ground md:h-full ${
           mapOpen ? 'pointer-events-none invisible md:pointer-events-auto md:visible' : ''
         }`}
       >
