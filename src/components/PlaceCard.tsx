@@ -67,7 +67,7 @@ export function PlaceCard({ place, labels, tall, actions, onLabels, onHover }: P
       data-place-id={place.id}
       onMouseEnter={() => onHover(place.id)}
       onMouseLeave={() => onHover(null)}
-      className="relative flex h-[100svh] w-full snap-start flex-col bg-ground md:h-[86vh] md:border-b md:border-rule"
+      className="relative flex h-[100svh] w-full snap-start snap-always flex-col bg-ground md:h-[86vh] md:border-b md:border-rule"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
         {labels && order.length > 0 ? (
