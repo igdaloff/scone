@@ -4,7 +4,7 @@ import type { AuthorAttribution, Place } from '../../shared/types'
 import { classifyPlace } from '../lib/api'
 import { kindLabel } from '../lib/kinds'
 import { Collage } from './Collage'
-import { PagerDots, PhotoPager } from './PhotoPager'
+import { PhotoPager } from './PhotoPager'
 import { PhotoViewer } from './PhotoViewer'
 import { MAX_COLLAGE } from './collageTemplates'
 
@@ -29,9 +29,7 @@ type Props = {
 
 export function PlaceCard({ place, labels, tall, first = false, actions, onLabels, onHover }: Props) {
   const ref = useRef<HTMLElement>(null)
-  const pagerRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
-  const [page, setPage] = useState(0)
   /** Position in `order` open in the full-screen viewer, or null. */
   const [viewing, setViewing] = useState<number | null>(null)
   const closeViewer = useCallback(() => setViewing(null), [])
@@ -78,12 +76,10 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
         {labels && order.length > 0 ? (
           <PhotoPager
-            ref={pagerRef}
             collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={setViewing} />}
             photos={photos}
             order={order}
             alt={`Inside ${name}`}
-            onPage={setPage}
             onOpen={setViewing}
           />
         ) : labels ? (
@@ -99,18 +95,6 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
         name={name}
         credits={credits}
         actions={actions}
-        dots={
-          order.length > 1 && (
-          <PagerDots
-            count={order.length > 1 ? order.length + 1 : 0}
-            page={page}
-            onSelect={(i) => {
-              const el = pagerRef.current
-              el?.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
-            }}
-          />
-          )
-        }
       />
       {viewing !== null && <PhotoViewer photos={photos} order={order} start={viewing} name={name} onClose={closeViewer} />}
     </article>
@@ -137,13 +121,11 @@ function Entry({
   place,
   name,
   credits,
-  dots,
   actions,
 }: {
   place: Place
   name: string
   credits: AuthorAttribution[]
-  dots?: React.ReactNode
   actions?: React.ReactNode
 }) {
   const kind = kindLabel(place.primaryType)
@@ -165,8 +147,7 @@ function Entry({
 
   return (
     <div className="relative shrink-0 border-t border-rule px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 md:px-8 md:pb-6 md:pt-5">
-      <div className="absolute right-4 top-3 md:right-7 md:top-4">{dots}</div>
-      <h2 className={`place-name ${dots ? 'pr-20' : ''}`}>{link(name)}</h2>
+      <h2 className="place-name">{link(name)}</h2>
       {/* Each note moves to the next line as a unit (so a house number never strands), but still breaks inside if it is longer than a whole line. */}
       <p className="mt-2.5 text-[15px] leading-snug tabular-nums [text-wrap:pretty] md:text-base">
         <span className="whitespace-nowrap text-muted">{kind}</span>

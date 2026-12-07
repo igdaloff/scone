@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyFilters, mergeById, passesFilters, sortPlaces } from './places'
+import { applyFilters, isRestaurant, mergeById, passesFilters, sortPlaces } from './places'
 import { DEFAULT_FILTERS, type Place } from './types'
 
 const place = (id: string, rating?: number, userRatingCount?: number, openNow: boolean | null = true): Place => ({
@@ -62,5 +62,30 @@ describe('sortPlaces', () => {
   it('sorts by rating, then review count', () => {
     const sorted = sortPlaces([place('a', 4.2, 100), place('b', 4.7, 50), place('c', 4.2, 900)])
     expect(sorted.map((p) => p.id)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('isRestaurant (by primary type)', () => {
+  it.each([
+    ['restaurant', true],
+    ['italian_restaurant', true],
+    ['pizza_restaurant', true],
+    ['sandwich_shop', true],
+    ['deli', true],
+    ['bistro', true],
+    [undefined, true],
+    ['hotel', false],
+    ['bed_and_breakfast', false],
+    ['bar', false],
+    ['cocktail_bar', false],
+    ['coffee_shop', false],
+    ['bakery', false],
+    ['cultural_center', false],
+  ])('%s → %s', (type, expected) => {
+    expect(isRestaurant(type)).toBe(expected)
+  })
+
+  it('drops a hotel even when it passes every other filter', () => {
+    expect(passesFilters({ ...place('h', 4.6, 900), primaryType: 'hotel' }, DEFAULT_FILTERS)).toBe(false)
   })
 })

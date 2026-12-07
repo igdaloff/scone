@@ -1,6 +1,6 @@
 import type { Config } from '@netlify/functions'
 import { isValidBounds, tileBounds } from '../../shared/geo'
-import { applyFilters, mergeById, sortPlaces } from '../../shared/places'
+import { applyFilters, mergeById, NOT_RESTAURANT_TYPES, sortPlaces } from '../../shared/places'
 import { DEFAULT_FILTERS, type Bounds, type Circle, type Filters, type Place, type SearchResponse } from '../../shared/types'
 
 const NEARBY_URL = 'https://places.googleapis.com/v1/places:searchNearby'
@@ -39,6 +39,8 @@ async function nearby(circle: Circle, key: string): Promise<Place[]> {
     },
     body: JSON.stringify({
       includedTypes: ['restaurant'],
+      // Hotels, bars and cafés with a dining room are tagged "restaurant" too; skip them so they don't take result slots.
+      excludedPrimaryTypes: NOT_RESTAURANT_TYPES,
       maxResultCount: 20,
       rankPreference: 'POPULARITY',
       locationRestriction: { circle },
