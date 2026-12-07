@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
 import {
   DEFAULT_SETTINGS,
   RATING_MAX,
@@ -9,7 +8,6 @@ import {
   reviewStepIndex,
   type Settings,
 } from '../lib/settings'
-import { useModal } from '../lib/modal'
 
 type Props = {
   open: boolean
@@ -18,41 +16,44 @@ type Props = {
   onClose: () => void
 }
 
+/**
+ * A native modal <dialog>: showModal() puts it in the top layer, makes the rest of the page inert, traps Tab, closes on
+ * Escape and returns focus to the gear. Every way of closing (Escape, backdrop, Done) ends in the dialog's close event,
+ * which is the one place React's open state is set back to false. Slide and backdrop fade live in index.css.
+ */
 export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
-  const panelRef = useRef<HTMLDivElement>(null)
-  // Focus stays inside while open (the app behind is inert) and returns to the gear on close.
-  useModal(open)
+  const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    panelRef.current?.focus()
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      dialog.showModal()
+      dialog.focus() // the panel itself, not the first slider
+    } else if (!open && dialog.open) {
+      dialog.close()
+    }
+  }, [open])
+
+  const close = () => ref.current?.close()
 
   const minIdx = reviewStepIndex(settings.minReviews)
   const maxIdx = reviewStepIndex(settings.maxReviews)
   const last = REVIEW_STEPS.length - 1
   const isDefault = JSON.stringify(settings) === JSON.stringify(DEFAULT_SETTINGS)
 
-  return createPortal(
-    // Closed, the drawer is inert too, so Tab never lands on its off-screen controls.
-    <div data-modal className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} inert={!open}>
-      <div
-        onClick={onClose}
-        className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Settings"
-        tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-[min(22rem,100%)] flex-col border-l border-rule bg-ground text-ink outline-none transition-transform duration-200 ${
-          open ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
+  return (
+    <dialog
+      ref={ref}
+      aria-label="Settings"
+      tabIndex={-1}
+      // Light dismiss: native where closedby is supported; elsewhere a click that lands on the dialog box itself
+      // (only the ::backdrop area, since the content fills the box) closes it.
+      closedby="any"
+      onClick={(e) => e.target === e.currentTarget && close()}
+      onClose={onClose}
+      className="settings-drawer text-ink outline-none"
+    >
         <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto p-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
         <h2 className="text-lg font-bold">Settings</h2>
 
@@ -156,14 +157,12 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
           </button>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="h-12 flex-1 border border-ink bg-ink px-4 text-sm font-bold text-ground hover:bg-transparent hover:text-ink"
           >
             Done
           </button>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </dialog>
   )
 }
