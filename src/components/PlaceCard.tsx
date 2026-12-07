@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { vibeOrder, type PhotoLabel } from '../../shared/labels'
 import type { AuthorAttribution, Place } from '../../shared/types'
-import { classifyPlace, streetViewFor, type StreetView } from '../lib/api'
+import { classifyPlace } from '../lib/api'
 import { closingSoon } from '../lib/hours'
 import { kindLabel } from '../lib/kinds'
 import { priceLabel } from '../lib/price'
 import { Collage } from './Collage'
-import { PhotoPager, StreetPage } from './PhotoPager'
+import { PhotoPager } from './PhotoPager'
 import { PhotoViewer } from './PhotoViewer'
 import { MAX_COLLAGE } from './collageTemplates'
 
@@ -54,19 +54,6 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
     }
   }, [place, labels, onLabels, attempt])
 
-  // Once the photos are sorted (so only for cards near the screen), check for Street View at the door. The check is free.
-  const [street, setStreet] = useState<StreetView | null>(null)
-  const lat = place.location?.latitude
-  const lng = place.location?.longitude
-  useEffect(() => {
-    if (!labels || lat === undefined || lng === undefined) return
-    let alive = true
-    streetViewFor(place.id, lat, lng).then((s) => alive && setStreet(s))
-    return () => {
-      alive = false
-    }
-  }, [labels, place.id, lat, lng])
-
   const photos = place.photos ?? []
   const order = labels ? vibeOrder(labels).slice(0, MAX_COLLAGE) : []
   // Google requires photographer credits wherever a Places photo is shown.
@@ -89,13 +76,9 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
             collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={setViewing} />}
             photos={photos}
             order={order}
-            street={street}
             alt={`Inside ${name}`}
             onOpen={setViewing}
           />
-        ) : labels && street ? (
-          // No room photos (only food on file): show the street outside instead.
-          <StreetPage street={street} alt={`The street outside ${name}`} note="no room photos" onOpen={() => setViewing(0)} />
         ) : labels ? (
           <Note>No room photos. Only food on file for this one.</Note>
         ) : error ? (
@@ -122,9 +105,7 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
         credits={credits}
         actions={actions}
       />
-      {viewing !== null && (
-        <PhotoViewer photos={photos} order={order} street={street} start={viewing} name={name} onClose={closeViewer} />
-      )}
+      {viewing !== null && <PhotoViewer photos={photos} order={order} start={viewing} name={name} onClose={closeViewer} />}
     </article>
   )
 }
