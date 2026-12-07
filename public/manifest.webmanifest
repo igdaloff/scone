@@ -1,7 +1,7 @@
 {
   "name": "Scone",
   "short_name": "Scone",
-  "description": "Good restaurants that aren't famous, open now and near you. See the room, not the food.",
+  "description": "Browse nearby restaurants by what they look like inside, with the over-touristed ones filtered out.",
   "categories": ["food", "travel", "lifestyle"],
   "start_url": "/",
   "scope": "/",
