@@ -14,8 +14,8 @@ type Props = {
   alt: string
   /** Load the lead photo ahead of everything else (the first card). */
   priority?: boolean
-  /** Tap a photo to open it full-screen (position in `order`). */
-  onOpen?: (position: number) => void
+  /** Tap a photo to open it full-screen (position in `order`, and the photo's element to morph from). */
+  onOpen?: (position: number, from: HTMLElement) => void
 }
 
 /** Flush photo collage: no gaps, borders or rounding; every image covers its cell. */
@@ -42,7 +42,8 @@ export function Collage({ photos, order, tall, alt, priority = false, onOpen }: 
           alt={i === 0 ? alt : ''}
           eager={i === 0}
           priority={priority && i === 0}
-          onOpen={onOpen && (() => onOpen(i))}
+          position={i}
+          onOpen={onOpen && ((el) => onOpen(i, el))}
         />
       ))}
     </div>
@@ -55,6 +56,7 @@ function CollageImage({
   alt,
   eager,
   priority,
+  position,
   onOpen,
 }: {
   src: string
@@ -62,12 +64,14 @@ function CollageImage({
   alt: string
   eager: boolean
   priority: boolean
-  onOpen?: () => void
+  position: number
+  onOpen?: (el: HTMLElement) => void
 }) {
   return (
     <div
       className={`relative min-h-0 min-w-0 overflow-hidden ${onOpen ? 'cursor-zoom-in' : ''}`}
       style={{ gridArea: area }}
+      data-photo-tile={position}
       {...openable(onOpen)}
     >
       <RevealImage src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} priority={priority} />

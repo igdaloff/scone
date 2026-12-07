@@ -13,7 +13,8 @@ type Props = {
   /** Position in `order` to open on. */
   start: number
   name: string
-  onClose: () => void
+  /** Close, given the position in `order` showing at the time (so the photo can morph back to its card tile). */
+  onClose: (position: number) => void
 }
 
 /** How far a downward drag must travel to close the viewer. */
@@ -27,6 +28,9 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const [index, setIndex] = useState(start)
+  /** The same position, for handlers bound once. */
+  const indexRef = useRef(start)
+  const close = () => onClose(indexRef.current)
   const [dragY, setDragY] = useState(0)
   const touch = useRef<{ x: number; y: number; vertical: boolean | null } | null>(null)
 
@@ -47,7 +51,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
   useEffect(() => {
     closeBtn.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') close()
       if (e.key === 'ArrowRight') go(1)
       if (e.key === 'ArrowLeft') go(-1)
     }
@@ -55,7 +59,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
     return () => {
       window.removeEventListener('keydown', onKey)
     }
-    // go() only reads the scroller ref; binding once is enough.
+    // go() and close() only read refs; binding once is enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose])
 
@@ -74,7 +78,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
     if (s.vertical) setDragY(Math.max(0, dy))
   }
   const onTouchEnd = () => {
-    if (touch.current?.vertical && dragY > CLOSE_DRAG_PX) onClose()
+    if (touch.current?.vertical && dragY > CLOSE_DRAG_PX) close()
     else setDragY(0)
     touch.current = null
   }
@@ -99,7 +103,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
         <button
           ref={closeBtn}
           type="button"
-          onClick={onClose}
+          onClick={close}
           aria-label="Close photos"
           className="flex size-[42px] shrink-0 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
         >
@@ -120,12 +124,14 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
           ref={scroller}
           onScroll={(e) => {
             const el = e.currentTarget
-            setIndex(Math.min(order.length - 1, Math.round(el.scrollLeft / Math.max(1, el.clientWidth))))
+            const n = Math.min(order.length - 1, Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))
+            indexRef.current = n
+            setIndex(n)
           }}
           className="flex h-full w-full touch-pan-x snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {order.map((i, n) => (
-            <div key={i} className="h-full w-full shrink-0 snap-center snap-always">
+            <div key={i} data-viewer-photo={n} className="h-full w-full shrink-0 snap-center snap-always">
               <RevealImage
                 src={photoSrc(photos[i].name, 1600)}
                 alt={`Inside ${name}, photo ${n + 1} of ${order.length}`}
