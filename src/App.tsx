@@ -213,7 +213,7 @@ export default function App() {
     <div className="relative flex h-full overflow-hidden bg-ground text-ink [--sheet:50svh] md:flex-row">
       {/* Map: the whole screen on phones (the cards float over its lower half), a narrow column on desktop. */}
       <div className="absolute inset-0 md:relative md:inset-auto md:h-full md:w-[28%] md:max-w-[480px] md:shrink-0 md:border-r md:border-rule">
-        <SearchBox onSearch={searchPlace} className="absolute left-3 right-[4.125rem] top-3 z-10 md:inset-x-4 md:top-4" />
+        <SearchBox onSearch={searchPlace} className="absolute left-3 right-[4.125rem] top-[max(0.75rem,env(safe-area-inset-top))] z-10 md:inset-x-4 md:top-4" />
         {mapsKey && start ? (
           <PlacesMap
             apiKey={mapsKey}
@@ -287,7 +287,7 @@ export default function App() {
         onClick={() => setSettingsOpen(true)}
         aria-label="Settings"
         style={{ right: `calc(0.75rem + ${scrollbarW}px)` }}
-        className="fixed top-3 z-30 flex size-[42px] items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+        className="fixed top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex size-[42px] items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
       >
         <GearIcon />
       </button>

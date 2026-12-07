@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#151412"/>
+  <!-- An arched doorway: the room, not the plate. -->
+  <path d="M166 400V236a90 90 0 0 1 180 0v164" fill="none" stroke="#ece8df" stroke-width="22"/>
+  <path d="M136 400h240" stroke="#ece8df" stroke-width="22"/>
+  <circle cx="314" cy="320" r="9" fill="#ece8df"/>
+</svg>
