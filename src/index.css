@@ -6,14 +6,39 @@
 /*
  * A wanderer's directory, always at evening: near-black ground, light ink.
  * Neutrals are warm; there is no accent colour: actions and links use the text colour itself.
+ *
+ * One ink. --ink and --ground are the only literal colours in the app. Every other tone is
+ * derived from them with CSS relative colour syntax (oklab(from ...)), so changing the ink
+ * or the ground re-tones the whole palette. (OKLab, not OKLCH: scaling a and b keeps the hue,
+ * and Chrome treats the hue of near-neutral colours as missing in oklch(from ...), which
+ * turns these warm greys pink.)
+ *   --muted   the ink, darker (OKLab lightness - 0.234) and a touch warmer (a, b x 1.35);
+ *             #a29d92, 6.8:1 on the ground (WCAG AA needs 4.5:1).
+ *   --rule    the ink itself: 1px rules are drawn in ink.
+ *   --sunk    the ground, lifted (lightness + 0.061): still surfaces waiting for photos.
+ *   --scrim   the ground taken to black at 60%: behind the settings drawer.
+ *   --lift    the ground taken to black at 55%: the shadow under floating cards.
+ *   .photo-backdrop  the ground itself at a variable alpha (--fade).
+ * Browsers without relative colour get the same values as literals first; the @supports
+ * block below swaps in the derivations.
  */
 :root {
   --ground: #151412;
   --ink: #ece8df;
-  --muted: #a39d92;
-  --rule: #ece8df;
+  --muted: #a29d92;
+  --rule: var(--ink);
   --sunk: #24221f;
+  --scrim: rgb(0 0 0 / 0.6);
+  --lift: rgb(0 0 0 / 0.55);
   color-scheme: dark;
+}
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --muted: oklab(from var(--ink) calc(l - 0.234) calc(a * 1.35) calc(b * 1.35));
+    --sunk: oklab(from var(--ground) calc(l + 0.061) calc(a * 1.5) calc(b * 1.5));
+    --scrim: oklab(from var(--ground) 0 0 0 / 0.6);
+    --lift: oklab(from var(--ground) 0 0 0 / 0.55);
+  }
 }
 
 @theme inline {
@@ -120,6 +145,14 @@ input[type='range'] {
 @keyframes breathe {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
+}
+
+/* The photo viewer's backdrop: the ground, thinning as the viewer is dragged away (--fade is set inline). */
+.photo-backdrop {
+  background-color: rgb(21 20 18 / var(--fade, 1)); /* fallback: the ground as a literal */
+}
+@supports (color: oklch(from red l c h)) {
+  .photo-backdrop { background-color: oklab(from var(--ground) l a b / var(--fade, 1)); }
 }
 
 /* Photos resolve in: from soft-focus and a touch larger to sharp, as they arrive. */

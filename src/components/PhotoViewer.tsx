@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { PlacePhoto } from '../../shared/types'
 import { photoSrc } from '../lib/api'
@@ -88,8 +88,8 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={`Photos of ${name}`}
-      className="fixed inset-0 z-50 flex flex-col text-ink"
-      style={{ backgroundColor: `rgb(21 20 18 / ${fade})` }}
+      className="photo-backdrop fixed inset-0 z-50 flex flex-col text-ink"
+      style={{ '--fade': fade } as CSSProperties}
     >
       <div className="flex shrink-0 items-center justify-between gap-4 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-4 md:pt-4">
         <p className="min-w-0 truncate text-sm tabular-nums">

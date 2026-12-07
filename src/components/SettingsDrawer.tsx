@@ -41,7 +41,7 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
     <div data-modal className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} inert={!open}>
       <div
         onClick={onClose}
-        className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-[var(--scrim)] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
       />
       <div
         ref={panelRef}

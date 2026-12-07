@@ -271,7 +271,7 @@ export default function App() {
         ref={feedRef}
         onScroll={onFeedScroll}
         data-map-cover
-        className="absolute inset-x-0 bottom-7 z-10 flex h-[calc(var(--sheet)-1.75rem)] snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 [scrollbar-width:none] *:shadow-[0_10px_30px_rgba(0,0,0,0.55)] md:static md:block md:h-full md:min-w-0 md:flex-1 md:snap-y md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:bg-ground md:px-0 md:[scrollbar-width:auto] md:*:shadow-none"
+        className="absolute inset-x-0 bottom-7 z-10 flex h-[calc(var(--sheet)-1.75rem)] snap-x snap-mandatory scroll-px-5 gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 [scrollbar-width:none] *:shadow-[0_10px_30px_var(--lift)] md:static md:block md:h-full md:min-w-0 md:flex-1 md:snap-y md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:overscroll-contain md:bg-ground md:px-0 md:[scrollbar-width:auto] md:*:shadow-none"
       >
         {status === 'loading' && visible.length === 0 && (
           <>

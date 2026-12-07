@@ -30,9 +30,14 @@ function MapHandle({ onMap }: { onMap?: (map: google.maps.Map | null) => void })
 
 const DEBOUNCE_MS = 600
 
-// Mirrors --ink and --ground in index.css (Pin takes literal colours).
-const INK = '#ece8df'
-const GROUND = '#151412'
+// Pin takes literal colours, so read the one ink and the ground from index.css
+// (the literals are only a fallback if the stylesheet has not loaded).
+function paletteColour(name: string, fallback: string) {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+const INK = paletteColour('--ink', '#ece8df')
+const GROUND = paletteColour('--ground', '#151412')
 
 type Fix = { lat: number; lng: number; accuracy: number }
 
