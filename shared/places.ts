@@ -17,61 +17,22 @@ export function mergeById(lists: Place[][]): Place[] {
  * With openNow on, only places Google reports as open right now pass (unknown hours fail).
  */
 /**
- * Places that aren't mainly somewhere to eat a meal. Google's "restaurant" search also returns hotels with a
- * dining room, bars and cafés that serve some food; Nearby Search skips these primary types so they don't use up
- * result slots. Every entry must be a valid Places type, or the whole search fails (HTTP 400).
+ * Places to stay. Google's "restaurant" search also returns hotels with a dining room; Nearby Search skips these
+ * primary types (so they don't use up result slots) and the filter drops any that slip through. Bars, cafés and
+ * other food places stay in. Every entry must be a valid Places type, or the whole search fails (HTTP 400).
  */
-export const NOT_RESTAURANT_TYPES = [
-  'hotel',
-  'lodging',
-  'bed_and_breakfast',
-  'guest_house',
-  'hostel',
-  'inn',
-  'motel',
-  'resort_hotel',
-  'bar',
-  'cocktail_bar',
-  'wine_bar',
-  'pub',
-  'night_club',
-  'cafe',
-  'coffee_shop',
-  'tea_house',
-  'dessert_shop',
-  'ice_cream_shop',
-  'bakery',
-  'food_store',
-  'grocery_store',
-  'supermarket',
-  'cultural_center',
-]
+export const LODGING_TYPES = ['hotel', 'lodging', 'bed_and_breakfast', 'guest_house', 'hostel', 'inn', 'motel', 'resort_hotel']
 
-/** Eateries without "restaurant" in their type name that still count as somewhere to eat a meal. */
-const EATERY_TYPES = new Set([
-  'bistro',
-  'brasserie',
-  'gastropub',
-  'diner',
-  'steak_house',
-  'deli',
-  'sandwich_shop',
-  'meal_takeaway',
-  'pizza_delivery',
-  'cafeteria',
-  'food_court',
-  'bar_and_grill',
-])
+const LODGING = new Set(LODGING_TYPES)
 
-/** True for restaurants and eateries, by Google's primary type. Places with no primary type came from a restaurant search, so they stay. */
-export function isRestaurant(primaryType: string | undefined): boolean {
-  if (!primaryType) return true
-  return primaryType === 'restaurant' || primaryType.endsWith('_restaurant') || EATERY_TYPES.has(primaryType)
+/** False for hotels and other places to stay, by Google's primary type. */
+export function isNotLodging(primaryType: string | undefined): boolean {
+  return !primaryType || !LODGING.has(primaryType)
 }
 
 export function passesFilters(p: Place, f: Filters): boolean {
   return (
-    isRestaurant(p.primaryType) &&
+    isNotLodging(p.primaryType) &&
     typeof p.rating === 'number' &&
     typeof p.userRatingCount === 'number' &&
     p.rating >= f.minRating &&

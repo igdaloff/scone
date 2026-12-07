@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyFilters, isRestaurant, mergeById, passesFilters, sortPlaces } from './places'
+import { applyFilters, isNotLodging, mergeById, passesFilters, sortPlaces } from './places'
 import { DEFAULT_FILTERS, type Place } from './types'
 
 const place = (id: string, rating?: number, userRatingCount?: number, openNow: boolean | null = true): Place => ({
@@ -65,24 +65,20 @@ describe('sortPlaces', () => {
   })
 })
 
-describe('isRestaurant (by primary type)', () => {
+describe('isNotLodging (by primary type)', () => {
   it.each([
     ['restaurant', true],
     ['italian_restaurant', true],
-    ['pizza_restaurant', true],
-    ['sandwich_shop', true],
-    ['deli', true],
-    ['bistro', true],
+    ['bar', true],
+    ['cocktail_bar', true],
+    ['cafe', true],
+    ['coffee_shop', true],
     [undefined, true],
     ['hotel', false],
     ['bed_and_breakfast', false],
-    ['bar', false],
-    ['cocktail_bar', false],
-    ['coffee_shop', false],
-    ['bakery', false],
-    ['cultural_center', false],
+    ['guest_house', false],
   ])('%s → %s', (type, expected) => {
-    expect(isRestaurant(type)).toBe(expected)
+    expect(isNotLodging(type)).toBe(expected)
   })
 
   it('drops a hotel even when it passes every other filter', () => {
