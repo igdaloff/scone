@@ -11,8 +11,8 @@ type Props = {
   /** Vibe photo indexes shown as full-size pages after the collage. */
   order: number[]
   alt: string
-  /** Tap a full-size page to open it in the viewer (position in `order`). */
-  onOpen?: (position: number) => void
+  /** Tap a full-size page to open it in the viewer (position in `order`, and the page's element to morph from). */
+  onOpen?: (position: number, from: HTMLElement) => void
 }
 
 /**
@@ -31,7 +31,8 @@ export function PhotoPager({ collage, photos, order, alt, onOpen }: Props) {
       {pages.map((i, n) => (
         <div
           key={i}
-          {...openable(onOpen && (() => onOpen(n)))}
+          data-photo-page={n}
+          {...openable(onOpen && ((el) => onOpen(n, el)))}
           className={`h-full w-full shrink-0 snap-start snap-always ${onOpen ? 'cursor-zoom-in' : ''}`}
         >
           <RevealImage src={photoSrc(photos[i].name, 1600)} alt={alt} loading="lazy" />

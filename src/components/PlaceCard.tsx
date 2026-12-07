@@ -4,6 +4,7 @@ import type { AuthorAttribution, Place } from '../../shared/types'
 import { classifyPlace } from '../lib/api'
 import { closingSoon } from '../lib/hours'
 import { kindLabel } from '../lib/kinds'
+import { morphPhoto } from '../lib/photoMorph'
 import { priceLabel } from '../lib/price'
 import { Collage } from './Collage'
 import { PhotoPager } from './PhotoPager'
@@ -29,7 +30,29 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
   const [attempt, setAttempt] = useState(0)
   /** Position in `order` open in the full-screen viewer, or null. */
   const [viewing, setViewing] = useState<number | null>(null)
-  const closeViewer = useCallback(() => setViewing(null), [])
+  // Opening and closing morph the photo between its card tile and the viewer where the browser can (see photoMorph).
+  const openViewer = useCallback(
+    (position: number, from: HTMLElement) =>
+      morphPhoto(
+        from.querySelector('img'),
+        () => setViewing(position),
+        () => [document.querySelector<HTMLImageElement>(`[data-viewer-photo="${position}"] img`)],
+      ),
+    [],
+  )
+  const closeViewer = useCallback(
+    (position: number) =>
+      morphPhoto(
+        document.querySelector<HTMLImageElement>(`[data-viewer-photo="${position}"] img`),
+        () => setViewing(null),
+        // Back to the tile or full-size page showing that photo, whichever is on screen.
+        () => [
+          ref.current?.querySelector<HTMLImageElement>(`[data-photo-page="${position}"] img`),
+          ref.current?.querySelector<HTMLImageElement>(`[data-photo-tile="${position}"] img`),
+        ],
+      ),
+    [],
+  )
 
   // Label photos once the card is within ~1.5 screens (sideways on phones, down the feed on desktop), so places without room photos drop out before you reach them.
   useEffect(() => {
@@ -73,11 +96,11 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
         {labels && order.length > 0 ? (
           <PhotoPager
-            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={setViewing} />}
+            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={openViewer} />}
             photos={photos}
             order={order}
             alt={`Inside ${name}`}
-            onOpen={setViewing}
+            onOpen={openViewer}
           />
         ) : labels ? (
           <Note>No room photos. Only food on file for this one.</Note>
