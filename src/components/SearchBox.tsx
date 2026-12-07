@@ -55,10 +55,10 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
         <button
           type="submit"
           disabled={busy || !query.trim()}
-          aria-label="Find"
-          className="h-10 shrink-0 border-l border-rule px-3.5 text-[15px] text-ink disabled:text-muted"
+          aria-label={busy ? 'Finding' : 'Find'}
+          className={`flex h-10 w-11 shrink-0 items-center justify-center border-l border-rule text-ink disabled:text-muted ${busy ? 'animate-pulse' : ''}`}
         >
-          {busy ? '…' : '→'}
+          <ArrowIcon />
         </button>
       </div>
       {error && (
@@ -67,6 +67,26 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
         </p>
       )}
     </form>
+  )
+}
+
+/** Right arrow drawn like the gear and locate icons: 16px, 2px stroke, round caps. */
+export function ArrowIcon({ left = false }: { left?: boolean }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={left ? 'rotate-180' : undefined}
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
   )
 }
 

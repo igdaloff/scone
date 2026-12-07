@@ -1,11 +1,12 @@
 import { AdvancedMarker, APIProvider, Map, Pin, useMap, type MapEvent } from '@vis.gl/react-google-maps'
 import { useEffect, useRef, useState } from 'react'
-import type { Bounds, Place } from '../../shared/types'
-import { DEFAULT_CENTER } from '../../shared/types'
+import type { Bounds, LatLng, Place } from '../../shared/types'
 import { centerVisible } from '../lib/mapView'
 
 type Props = {
   apiKey: string
+  /** Where the map opens. */
+  center: LatLng
   places: Place[]
   activeId: string | null
   onBoundsIdle: (b: Bounds) => void
@@ -134,7 +135,7 @@ function LocateIcon() {
   )
 }
 
-export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onSettled, onPinClick, onPinHover, onMap }: Props) {
+export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSettled, onPinClick, onPinHover, onMap }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
   const location = useUserLocation()
@@ -172,7 +173,7 @@ export function PlacesMap({ apiKey, places, activeId, onBoundsIdle, onSettled, o
       <div className="relative h-full w-full">
         <Map
           mapId="DEMO_MAP_ID"
-          defaultCenter={{ lat: DEFAULT_CENTER.latitude, lng: DEFAULT_CENTER.longitude }}
+          defaultCenter={{ lat: center.latitude, lng: center.longitude }}
           defaultZoom={15}
           gestureHandling="greedy"
           disableDefaultUI

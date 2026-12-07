@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { PlacePhoto } from '../../shared/types'
 import { photoSrc } from '../lib/api'
 import { RevealImage } from './Collage'
+import { ArrowIcon } from './SearchBox'
 
 type Props = {
   photos: PlacePhoto[]
@@ -164,7 +165,7 @@ function StepButton({ dir, hidden, onClick }: { dir: 1 | -1; hidden: boolean; on
       aria-label={dir === 1 ? 'Next photo' : 'Previous photo'}
       className={`absolute top-1/2 hidden size-[42px] -translate-y-1/2 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground md:flex ${dir === 1 ? 'right-4' : 'left-4'} ${hidden ? 'md:invisible' : ''}`}
     >
-      {dir === 1 ? '→' : '←'}
+      <ArrowIcon left={dir === -1} />
     </button>
   )
 }

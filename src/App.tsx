@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { boundsAround, distanceM } from '../shared/geo'
 import { isVibe, type PhotoLabel } from '../shared/labels'
-import { DEFAULT_CENTER, type Bounds, type GeocodeResult, type Place } from '../shared/types'
+import { type Bounds, type GeocodeResult, type Place } from '../shared/types'
 import { PhotoPlaceholder, PlaceCard } from './components/PlaceCard'
 import { PlacesMap } from './components/PlacesMap'
 import { SearchBox } from './components/SearchBox'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { geocode, getConfig, searchPlaces } from './lib/api'
 import { centerVisible, visiblePadding } from './lib/mapView'
+import { findStart, type StartPoint } from './lib/startLocation'
 import { loadSettings, saveSettings, toFilters, type Settings } from './lib/settings'
 import { useIsDesktop } from './lib/useMediaQuery'
 
@@ -72,10 +73,30 @@ export default function App() {
       .catch(() => setMapsKey(null))
   }, [])
 
-  // Search the default area at once, without waiting for the map to load and settle (that took 1.5–2.5s).
-  // The map's first settle then only records its bounds (see onMapSettled).
+  // Open where the visitor is (the browser asks on first visit), or in Palermo if they don't allow it.
+  // The search goes out as soon as the start point is known, without waiting for the map to load and settle;
+  // the map's first settle then only records its bounds (see onMapSettled).
+  const [start, setStart] = useState<StartPoint | null>(null)
   useEffect(() => {
-    runSearch(boundsAround(DEFAULT_CENTER, INITIAL_HALF_SIZE_M))
+    let alive = true
+    findStart((late) => {
+      // Location allowed after the app had already opened in Palermo: move there and search.
+      runSearch(boundsAround(late, INITIAL_HALF_SIZE_M))
+      const map = mapRef.current
+      if (map) {
+        skipNextIdle.current = true
+        setTimeout(() => (skipNextIdle.current = false), 3000)
+        map.setZoom(15)
+        centerVisible(map, late.latitude, late.longitude)
+      }
+    }).then((p) => {
+      if (!alive) return
+      setStart(p)
+      runSearch(boundsAround(p, INITIAL_HALF_SIZE_M))
+    })
+    return () => {
+      alive = false
+    }
   }, [runSearch])
 
   useEffect(() => {
@@ -193,9 +214,10 @@ export default function App() {
       {/* Map: the whole screen on phones (the cards float over its lower half), a narrow column on desktop. */}
       <div className="absolute inset-0 md:relative md:inset-auto md:h-full md:w-[28%] md:max-w-[480px] md:shrink-0 md:border-r md:border-rule">
         <SearchBox onSearch={searchPlace} className="absolute left-3 right-[4.125rem] top-3 z-10 md:inset-x-4 md:top-4" />
-        {mapsKey ? (
+        {mapsKey && start ? (
           <PlacesMap
             apiKey={mapsKey}
+            center={start}
             places={visible}
             activeId={activeId}
             onBoundsIdle={onBoundsIdle}
