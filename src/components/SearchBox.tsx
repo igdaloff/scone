@@ -56,7 +56,7 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
           type="submit"
           disabled={busy || !query.trim()}
           aria-label={busy ? 'Finding' : 'Find'}
-          className={`flex h-10 w-11 shrink-0 items-center justify-center border-l border-rule text-ink disabled:text-muted ${busy ? 'animate-pulse' : ''}`}
+          className={`flex h-10 w-11 shrink-0 items-center justify-center border-l border-rule text-ink ${busy ? 'animate-pulse' : ''}`}
         >
           <ArrowIcon />
         </button>
