@@ -176,12 +176,12 @@ function Entry({
           </span>
         )}
       </p>
-      {(credits.length > 0 || actions) && (
-        <div className="mt-4 flex items-end justify-between gap-4">
-          <Credits credits={credits} />
-          {actions && <div className="flex shrink-0 gap-2 md:hidden">{actions}</div>}
-        </div>
-      )}
+      {/* Always one line tall: credits arrive once the photos are sorted (as the card nears the screen), and an
+          appearing row would shrink the photos above and make the card jump. */}
+      <div className="mt-4 flex min-h-4 items-end justify-between gap-4">
+        <Credits credits={credits} />
+        {actions && <div className="flex shrink-0 gap-2 md:hidden">{actions}</div>}
+      </div>
     </div>
   )
 }
@@ -195,7 +195,7 @@ function Credits({ credits }: { credits: AuthorAttribution[] }) {
       type="button"
       onClick={() => setOpen((v) => !v)}
       aria-expanded={open}
-      className={`min-w-0 text-left text-xs text-muted ${open ? '' : 'truncate'}`}
+      className={`min-w-0 text-left text-xs leading-4 text-muted ${open ? '' : 'truncate'}`}
     >
       photos:{' '}
       {credits.map((a, i) => (
