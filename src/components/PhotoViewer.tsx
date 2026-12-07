@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PlacePhoto } from '../../shared/types'
-import { photoSrc } from '../lib/api'
+import { photoSrc, streetViewSrc, type StreetView } from '../lib/api'
 import { useModal } from '../lib/modal'
 import { RevealImage } from './Collage'
 import { ArrowIcon } from './SearchBox'
@@ -10,7 +10,9 @@ type Props = {
   photos: PlacePhoto[]
   /** Vibe photo indexes, in the order the card shows them. */
   order: number[]
-  /** Position in `order` to open on. */
+  /** Street View aimed at the entrance, shown after the room photos. */
+  street?: StreetView | null
+  /** Slide to open on: a position in `order`, or order.length for the street. */
   start: number
   name: string
   onClose: () => void
@@ -23,7 +25,8 @@ const CLOSE_DRAG_PX = 110
  * Full-screen room photos: swipe or arrow between them, swipe down, tap × or press Escape to close.
  * Shows the current photo's credit, which Google requires wherever a Places photo appears.
  */
-export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
+export function PhotoViewer({ photos, order, street, start, name, onClose }: Props) {
+  const total = order.length + (street ? 1 : 0)
   const scroller = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const [index, setIndex] = useState(start)
@@ -79,7 +82,8 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
     touch.current = null
   }
 
-  const credit = photos[order[index]]?.authorAttributions?.[0]
+  const onStreet = !!street && index === order.length
+  const credit = onStreet ? undefined : photos[order[index]]?.authorAttributions?.[0]
   const fade = Math.max(0.35, 1 - dragY / 400)
 
   return createPortal(
@@ -93,7 +97,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
     >
       <div className="flex shrink-0 items-center justify-between gap-4 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-4 md:pt-4">
         <p className="min-w-0 truncate text-sm tabular-nums">
-          <span className="text-muted">{index + 1} / {order.length}</span>
+          <span className="text-muted">{index + 1} / {total}</span>
           <span className="ml-3">{name}</span>
         </p>
         <button
@@ -120,7 +124,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
           ref={scroller}
           onScroll={(e) => {
             const el = e.currentTarget
-            setIndex(Math.min(order.length - 1, Math.round(el.scrollLeft / Math.max(1, el.clientWidth))))
+            setIndex(Math.min(total - 1, Math.round(el.scrollLeft / Math.max(1, el.clientWidth))))
           }}
           className="flex h-full w-full touch-pan-x snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
@@ -134,23 +138,39 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
               />
             </div>
           ))}
+          {street && (
+            <div className="relative h-full w-full shrink-0 snap-center snap-always">
+              <RevealImage
+                src={streetViewSrc(street)}
+                alt={`The street outside ${name}`}
+                loading={Math.abs(order.length - start) <= 1 ? 'eager' : 'lazy'}
+                fit="contain"
+              />
+            </div>
+          )}
         </div>
-        {order.length > 1 && (
+        {total > 1 && (
           <>
             <StepButton dir={-1} hidden={index === 0} onClick={() => go(-1)} />
-            <StepButton dir={1} hidden={index === order.length - 1} onClick={() => go(1)} />
+            <StepButton dir={1} hidden={index === total - 1} onClick={() => go(1)} />
           </>
         )}
       </div>
 
       <p className="shrink-0 truncate px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 text-xs text-muted md:px-5">
-        photo:{' '}
-        {credit?.uri ? (
-          <a href={credit.uri} target="_blank" rel="noreferrer" className="underline">
-            {credit.displayName ?? 'Google user'}
-          </a>
+        {onStreet ? (
+          'street view · Google'
         ) : (
-          (credit?.displayName ?? 'Google user')
+          <>
+            photo:{' '}
+            {credit?.uri ? (
+              <a href={credit.uri} target="_blank" rel="noreferrer" className="underline">
+                {credit.displayName ?? 'Google user'}
+              </a>
+            ) : (
+              (credit?.displayName ?? 'Google user')
+            )}
+          </>
         )}
       </p>
     </div>,

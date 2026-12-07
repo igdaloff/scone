@@ -81,6 +81,25 @@ export function classifyPlace(place: Place): Promise<ClassifyResponse> {
   return p
 }
 
+export type StreetView = { pano: string; heading: number }
+const streetCache = new Map<string, Promise<StreetView | null>>()
+
+/** Is there outdoor Street View near this place, and which way faces it? Free to ask; cached per place. Null when none or on error. */
+export function streetViewFor(placeId: string, lat: number, lng: number): Promise<StreetView | null> {
+  let p = streetCache.get(placeId)
+  if (!p) {
+    p = request(`/api/streetview?lat=${lat}&lng=${lng}`)
+      .then((r) => json<{ pano: string | null; heading?: number }>(r))
+      .then((d) => (d.pano && typeof d.heading === 'number' ? { pano: d.pano, heading: d.heading } : null))
+      .catch(() => null)
+    streetCache.set(placeId, p)
+  }
+  return p
+}
+
+export const streetViewSrc = (s: StreetView, w = 640, h = 640) =>
+  `/api/streetview?pano=${encodeURIComponent(s.pano)}&heading=${s.heading}&w=${w}&h=${h}`
+
 export const photoSrc = (name: string, width: number) =>
   `/api/photo?name=${encodeURIComponent(name)}&w=${width}`
 
