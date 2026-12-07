@@ -2,20 +2,41 @@ import type { Bounds, Filters, GeocodeResult, SearchResponse } from '../../share
 import type { ClassifyResponse } from '../../shared/labels'
 import type { Place } from '../../shared/types'
 
+// Plain-language messages for when the network or a service lets us down. Technical details go to the console.
+const OFFLINE = 'You’re offline. Check your connection, then try again.'
+const NO_ANSWER = 'Couldn’t reach Scone just now. Check your connection, then try again.'
+const BUSY = 'Lots of searching just now. Give it a minute, then try again.'
+const TROUBLE = 'Something went wrong on our end. Try again in a moment.'
+
+/** fetch, but a dropped connection becomes a readable message (an aborted request still throws AbortError). */
+async function request(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (e) {
+    if (init?.signal?.aborted) throw e
+    console.warn('Request failed', input, e)
+    throw new Error(navigator.onLine === false ? OFFLINE : NO_ANSWER)
+  }
+}
+
 async function json<T>(res: Response): Promise<T> {
-  if (res.status === 429) throw new Error('Too many requests. Wait a minute and try again.')
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? `HTTP ${res.status}`)
+  if (res.status === 429) throw new Error(BUSY)
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  if (res.status === 404 && data.error) throw new Error(data.error)
+  if (!res.ok) {
+    console.warn('Request failed', res.status, data.error)
+    throw new Error(TROUBLE)
+  }
   return data as T
 }
 
 export async function getConfig(): Promise<{ mapsKey: string | null }> {
-  return json(await fetch('/api/config', { cache: 'no-store' }))
+  return json(await request('/api/config', { cache: 'no-store' }))
 }
 
 export async function searchPlaces(bounds: Bounds, filters: Filters, signal?: AbortSignal): Promise<SearchResponse> {
   return json(
-    await fetch('/api/search', {
+    await request('/api/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ bounds, filters }),
@@ -49,7 +70,7 @@ export function classifyPlace(place: Place): Promise<ClassifyResponse> {
   if (existing) return existing
   const p = slot(async () =>
     json<ClassifyResponse>(
-      await fetch('/api/classify', {
+      await request('/api/classify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ placeId: place.id, photos: place.photos ?? [] }),
@@ -65,7 +86,7 @@ export const photoSrc = (name: string, width: number) =>
 
 export async function geocode(query: string, bounds: Bounds | null): Promise<GeocodeResult> {
   return json(
-    await fetch('/api/geocode', {
+    await request('/api/geocode', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, bounds }),

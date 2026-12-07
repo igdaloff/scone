@@ -52,6 +52,20 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
           aria-label="Search a place"
           className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('')
+              setError(null)
+              inputRef.current?.focus()
+            }}
+            aria-label="Clear search"
+            className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center text-ink hover:text-muted"
+          >
+            <ClearIcon />
+          </button>
+        )}
         <button
           type="submit"
           disabled={busy || !query.trim()}
@@ -86,6 +100,15 @@ export function ArrowIcon({ left = false }: { left?: boolean }) {
       className={left ? 'rotate-180' : undefined}
     >
       <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+/** Clear (×), drawn like the other icons: 16px, 2px stroke, round caps. */
+function ClearIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   )
 }

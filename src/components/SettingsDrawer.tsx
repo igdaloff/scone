@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import {
   DEFAULT_SETTINGS,
   RATING_MAX,
@@ -8,6 +9,7 @@ import {
   reviewStepIndex,
   type Settings,
 } from '../lib/settings'
+import { useModal } from '../lib/modal'
 
 type Props = {
   open: boolean
@@ -18,6 +20,8 @@ type Props = {
 
 export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
+  // Focus stays inside while open (the app behind is inert) and returns to the gear on close.
+  useModal(open)
 
   useEffect(() => {
     if (!open) return
@@ -32,8 +36,9 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
   const last = REVIEW_STEPS.length - 1
   const isDefault = JSON.stringify(settings) === JSON.stringify(DEFAULT_SETTINGS)
 
-  return (
-    <div className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+  return createPortal(
+    // Closed, the drawer is inert too, so Tab never lands on its off-screen controls.
+    <div data-modal className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} inert={!open}>
       <div
         onClick={onClose}
         className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
@@ -44,16 +49,12 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
         aria-modal="true"
         aria-label="Settings"
         tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-[min(22rem,100%)] flex-col gap-7 overflow-y-auto border-l border-rule bg-ground p-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-ink outline-none transition-transform duration-200 ${
+        className={`absolute inset-y-0 right-0 flex w-[min(22rem,100%)] flex-col border-l border-rule bg-ground text-ink outline-none transition-transform duration-200 ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Settings</h2>
-          <button type="button" onClick={onClose} className="text-sm text-ink underline">
-            done
-          </button>
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto p-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
+        <h2 className="text-lg font-bold">Settings</h2>
 
         <section>
           <div className="flex items-baseline justify-between">
@@ -141,15 +142,28 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
           />
         </label>
 
-        <button
-          type="button"
-          disabled={isDefault}
-          onClick={() => onChange(DEFAULT_SETTINGS)}
-          className="mt-auto border border-rule px-4 py-2 text-sm hover:bg-ink hover:text-ground disabled:border-muted disabled:text-muted disabled:hover:bg-transparent"
-        >
-          reset to defaults
-        </button>
+        </div>
+
+        {/* Within thumb reach at the bottom: reset beside a full-size Done. */}
+        <div className="flex shrink-0 gap-3 border-t border-rule px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+          <button
+            type="button"
+            disabled={isDefault}
+            onClick={() => onChange(DEFAULT_SETTINGS)}
+            className="h-12 flex-1 border border-rule px-4 text-sm hover:bg-ink hover:text-ground disabled:border-muted disabled:text-muted disabled:hover:bg-transparent"
+          >
+            reset to defaults
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-12 flex-1 border border-ink bg-ink px-4 text-sm font-bold text-ground hover:bg-transparent hover:text-ink"
+          >
+            Done
+          </button>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PlacePhoto } from '../../shared/types'
 import { photoSrc } from '../lib/api'
+import { useModal } from '../lib/modal'
 import { RevealImage } from './Collage'
 import { ArrowIcon } from './SearchBox'
 
@@ -41,8 +42,9 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
   }
 
   // Focus the close button; Escape closes, arrows page; hand focus back on close.
+  // The app behind is inert while the viewer is open, so Tab stays in here; focus returns on close.
+  useModal(true)
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
     closeBtn.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -52,7 +54,6 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      before?.focus?.()
     }
     // go() only reads the scroller ref; binding once is enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,6 +84,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
 
   return createPortal(
     <div
+      data-modal
       role="dialog"
       aria-modal="true"
       aria-label={`Photos of ${name}`}

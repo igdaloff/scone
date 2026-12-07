@@ -25,8 +25,12 @@ export type Place = {
   priceLevel?: string
   primaryType?: string
   shortFormattedAddress?: string
-  /** Requested as currentOpeningHours.openNow; absent when Google has no hours for the place. */
-  currentOpeningHours?: { openNow?: boolean }
+  /** Requested as openNow and nextCloseTime (UTC, RFC 3339); absent when Google has no hours for the place. */
+  currentOpeningHours?: { openNow?: boolean; nextCloseTime?: string }
+  /** The place's current offset from UTC, in minutes. */
+  utcOffsetMinutes?: number
+  /** Requested as regionCode only: the country, e.g. "IT", "US". */
+  postalAddress?: { regionCode?: string }
 }
 
 export type Filters = { minRating: number; minReviews: number; maxReviews: number; openNow: boolean }

@@ -108,31 +108,37 @@ input[type='range'] {
   outline-offset: 2px;
 }
 
-/* Loading: a slow, faint sheen across the sunk surface (static when motion is reduced). */
-.loading-sheen {
+/* Loading. Photo cells wait as a still surface (nothing moves until there is something to show).
+   The first skeleton cards, before any place has arrived, breathe slowly so the app reads as working. */
+.loading-still {
   background-color: var(--sunk);
-  background-image: linear-gradient(100deg, transparent 30%, rgb(236 232 223 / 0.045) 50%, transparent 70%);
-  background-size: 250% 100%;
-  background-repeat: no-repeat;
-  animation: sheen 1.8s ease-in-out infinite;
 }
-@keyframes sheen {
-  from { background-position: 130% 0; }
-  to { background-position: -30% 0; }
+.loading-breathe {
+  background-color: var(--sunk);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
-/* Photos fade up and settle from a hair larger once decoded. */
+/* Photos resolve in: from soft-focus and a touch larger to sharp, as they arrive. */
 .reveal-image {
   opacity: 0;
-  transform: scale(1.025);
-  transition: opacity 450ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: blur(18px);
+  transform: scale(1.04);
+  transition:
+    opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .reveal-image.is-loaded {
   opacity: 1;
+  filter: none;
   transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading-sheen { animation: none; }
-  .reveal-image { transform: none; transition: opacity 200ms linear; }
+  .loading-breathe { animation: none; }
+  .reveal-image { filter: none; transform: none; transition: opacity 200ms linear; }
 }

@@ -1,7 +1,8 @@
 {
   "name": "Scone",
   "short_name": "Scone",
-  "description": "Pick a restaurant by how the room feels.",
+  "description": "Good restaurants that aren't famous, open now and near you. See the room, not the food.",
+  "categories": ["food", "travel", "lifestyle"],
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

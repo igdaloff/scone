@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boundsAround, distanceM, isValidBounds, tileBounds } from './geo'
+import { boundsAround, distanceM, isValidBounds, nearlySameArea, tileBounds } from './geo'
 import { DEFAULT_CENTER } from './types'
 
 describe('tileBounds', () => {
@@ -37,5 +37,18 @@ describe('isValidBounds', () => {
     expect(isValidBounds(boundsAround(DEFAULT_CENTER, 1000))).toBe(true)
     expect(isValidBounds({ north: 1, south: 2, east: 2, west: 1 })).toBe(false)
     expect(isValidBounds({ north: NaN, south: 0, east: 1, west: 0 })).toBe(false)
+  })
+})
+
+describe('nearlySameArea', () => {
+  const box = { north: 38.125, south: 38.105, east: 13.375, west: 13.345 }
+  it('treats the same view, a small nudge or a slightly different shape as the same area', () => {
+    expect(nearlySameArea(box, box)).toBe(true)
+    expect(nearlySameArea(box, { ...box, north: box.north + 0.002, south: box.south + 0.002 })).toBe(true)
+    expect(nearlySameArea(box, { north: 38.13, south: 38.1, east: 13.37, west: 13.35 })).toBe(true)
+  })
+  it('treats a real pan or zoom as a new area', () => {
+    expect(nearlySameArea(box, { ...box, north: box.north + 0.01, south: box.south + 0.01 })).toBe(false)
+    expect(nearlySameArea(box, { north: 38.16, south: 38.07, east: 13.42, west: 13.3 })).toBe(false)
   })
 })

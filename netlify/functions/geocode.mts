@@ -46,7 +46,7 @@ export default async (req: Request) => {
     return Response.json({ error: `Places API error ${res.status}` }, { status: 502 })
   }
   const place = ((await res.json()) as { places?: TextSearchPlace[] }).places?.[0]
-  if (!place?.location) return Response.json({ error: `No place found for “${query}”` }, { status: 404 })
+  if (!place?.location) return Response.json({ error: `Couldn’t find “${query}”. Try a street, a neighbourhood or a city.` }, { status: 404 })
 
   const out: GeocodeResult = {
     name: place.displayName?.text ?? query,

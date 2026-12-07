@@ -1,7 +1,7 @@
 import { AdvancedMarker, APIProvider, Map, Pin, useMap, type MapEvent } from '@vis.gl/react-google-maps'
 import { useEffect, useRef, useState } from 'react'
 import type { Bounds, LatLng, Place } from '../../shared/types'
-import { centerVisible } from '../lib/mapView'
+import { centerVisible, coveredPx } from '../lib/mapView'
 
 type Props = {
   apiKey: string
@@ -9,7 +9,8 @@ type Props = {
   center: LatLng
   places: Place[]
   activeId: string | null
-  onBoundsIdle: (b: Bounds) => void
+  /** The map stopped moving (`force` when the visitor pressed "search this area"). */
+  onBoundsIdle: (b: Bounds, force?: boolean) => void
   /** The map's first settle after loading (and its re-centre on phones): the area is already searched, so only report the bounds. */
   onSettled?: (b: Bounds) => void
   onPinClick: (id: string) => void
@@ -117,7 +118,7 @@ function LocateControl({ location }: { location: ReturnType<typeof useUserLocati
         onClick={locate}
         aria-label="Show where I am"
         title="Show where I am"
-        className="flex size-9 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+        className="flex size-11 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
       >
         <LocateIcon />
       </button>
@@ -145,8 +146,9 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
   const settles = useRef(-1)
   const handleIdle = (ev: MapEvent) => {
     if (settles.current === -1) {
+      // Only re-centre when cards cover part of the map; a no-op setCenter can still fire another idle.
       const c = ev.map.getCenter()
-      const moved = c ? centerVisible(ev.map, c.lat(), c.lng()) : false
+      const moved = c && coveredPx(ev.map) > 0 ? centerVisible(ev.map, c.lat(), c.lng()) : false
       settles.current = moved ? 2 : 1
     }
     const b = ev.map.getBounds()
@@ -165,7 +167,7 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
 
   const searchNow = () => {
     clearTimeout(timer.current)
-    if (lastBounds.current) onBoundsIdle(lastBounds.current)
+    if (lastBounds.current) onBoundsIdle(lastBounds.current, true)
   }
 
   return (
@@ -218,7 +220,7 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
         <button
           type="button"
           onClick={searchNow}
-          className="absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 whitespace-nowrap border border-rule bg-ground px-3 py-2 text-sm text-ink hover:bg-ink hover:text-ground md:bottom-10"
+          className="absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 h-11 whitespace-nowrap border border-rule bg-ground px-4 text-sm text-ink hover:bg-ink hover:text-ground md:bottom-10"
         >
           search this area
         </button>

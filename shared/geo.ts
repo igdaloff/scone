@@ -61,3 +61,19 @@ export function tileBounds(b: Bounds, targetCellM = 1000, maxPerSide = 3): Circl
   }
   return circles
 }
+
+/**
+ * True when two map areas are essentially the same view: the new centre sits within the middle 40% of the old area
+ * and neither side has grown or shrunk past 2×. Used to skip re-searching when the map merely settles or nudges.
+ */
+export function nearlySameArea(a: Bounds, b: Bounds): boolean {
+  const latA = a.north - a.south
+  const lngA = a.east - a.west
+  const latB = b.north - b.south
+  const lngB = b.east - b.west
+  if (latA <= 0 || lngA <= 0 || latB <= 0 || lngB <= 0) return false
+  const dLat = Math.abs((a.north + a.south) / 2 - (b.north + b.south) / 2)
+  const dLng = Math.abs((a.east + a.west) / 2 - (b.east + b.west) / 2)
+  const ratio = (x: number, y: number) => Math.max(x, y) / Math.min(x, y)
+  return dLat <= latA * 0.2 && dLng <= lngA * 0.2 && ratio(latA, latB) <= 2 && ratio(lngA, lngB) <= 2
+}

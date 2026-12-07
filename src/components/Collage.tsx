@@ -76,7 +76,7 @@ function CollageImage({
 }
 
 /**
- * A photo that waits under the loading sheen, then fades up and settles from a hair larger once it has decoded.
+ * A photo that waits on a still surface, then resolves in from soft focus once it has decoded.
  * Shared by the collage and the full-size pages.
  */
 export function RevealImage({
@@ -95,7 +95,7 @@ export function RevealImage({
 }) {
   const [loaded, setLoaded] = useState(false)
   return (
-    <div className={`h-full w-full ${loaded ? (fit === 'cover' ? 'bg-sunk' : '') : 'loading-sheen'}`}>
+    <div className={`h-full w-full overflow-hidden ${loaded ? (fit === 'cover' ? 'bg-sunk' : '') : fit === 'cover' ? 'loading-still' : ''}`}>
       <img
         src={src}
         alt={alt}

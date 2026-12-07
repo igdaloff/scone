@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { boundsAround, distanceM } from '../shared/geo'
+import { boundsAround, distanceM, nearlySameArea } from '../shared/geo'
 import { isVibe, type PhotoLabel } from '../shared/labels'
 import { type Bounds, type GeocodeResult, type Place } from '../shared/types'
 import { PhotoPlaceholder, PlaceCard } from './components/PlaceCard'
@@ -46,10 +46,13 @@ export default function App() {
     return () => ro.disconnect()
   }, [])
   const lastBounds = useRef<Bounds | null>(null)
+  /** The area the current results came from, so the map settling over the same area doesn't search (and re-render) again. */
+  const searchedBounds = useRef<Bounds | null>(null)
   const settingsRef = useRef(settings)
 
   const runSearch = useCallback(async (bounds: Bounds) => {
     lastBounds.current = bounds
+    searchedBounds.current = bounds
     inflight.current?.abort()
     const ctrl = new AbortController()
     inflight.current = ctrl
@@ -64,6 +67,8 @@ export default function App() {
       if (ctrl.signal.aborted) return
       setError(e instanceof Error ? e.message : String(e))
       setStatus('error')
+      // The message sits at the start of the list; bring it into view (the browser would otherwise keep the old card there).
+      requestAnimationFrame(() => feedRef.current?.scrollTo({ top: 0, left: 0 }))
     }
   }, [])
 
@@ -117,6 +122,14 @@ export default function App() {
     return () => clearTimeout(t)
   }, [filterKey, runSearch])
 
+  // Back online after a failed search: try it again without being asked.
+  useEffect(() => {
+    if (status !== 'error') return
+    const retry = () => lastBounds.current && runSearch(lastBounds.current)
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [status, runSearch])
+
   const onLabels = useCallback((id: string, l: PhotoLabel[]) => setLabels((prev) => ({ ...prev, [id]: l })), [])
 
   // Places whose photos turned out to have no room shots drop out of the feed and the map.
@@ -126,9 +139,13 @@ export default function App() {
   )
 
   const onBoundsIdle = useCallback(
-    (b: Bounds) => {
+    (b: Bounds, force = false) => {
       if (skipNextIdle.current) {
         skipNextIdle.current = false
+        lastBounds.current = b
+        return
+      }
+      if (!force && searchedBounds.current && nearlySameArea(searchedBounds.current, b)) {
         lastBounds.current = b
         return
       }
@@ -209,6 +226,17 @@ export default function App() {
     shownIndex.current = -1
   }, [places])
 
+  // Light up the first place's pin when results arrive (or when the first place drops out for having no room photos),
+  // unless a place still in the list is already lit.
+  const firstId = visible[0]?.id
+  useEffect(() => {
+    if (!firstId) return
+    setActiveId((current) => (current && visible.some((p) => p.id === current) ? current : firstId))
+    shownIndex.current = 0
+    // Only when the first place changes; `visible` is read for the check above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstId])
+
   return (
     <div className="relative flex h-full overflow-hidden bg-ground text-ink [--sheet:50svh] md:flex-row">
       {/* Map: the whole screen on phones (the cards float over its lower half), a narrow column on desktop. */}
@@ -252,7 +280,19 @@ export default function App() {
           </>
         )}
         {status === 'error' && (
-          <Message>Lost the signal ({error}). Move the map or try again.</Message>
+          <Message
+            action={
+              <button
+                type="button"
+                onClick={() => lastBounds.current && runSearch(lastBounds.current)}
+                className="h-11 border border-rule px-5 text-sm text-ink hover:bg-ink hover:text-ground"
+              >
+                try again
+              </button>
+            }
+          >
+            {error}
+          </Message>
         )}
         {status === 'done' && visible.length === 0 && (
           <Message>
@@ -312,21 +352,26 @@ const INITIAL_HALF_SIZE_M = 1000
 /** A card-shaped stand-in while the first results arrive: the photo area plus lines where the name and notes go. */
 function SkeletonCard() {
   return (
-    <div aria-hidden="true" className="flex h-full w-full shrink-0 flex-col bg-ground md:h-[86vh] md:border-b md:border-rule">
+    <div aria-hidden="true" className="flex h-full w-full shrink-0 snap-start flex-col bg-ground md:h-[86vh] md:border-b md:border-rule">
       <div className="min-h-0 flex-1">
-        <PhotoPlaceholder />
+        <PhotoPlaceholder breathing />
       </div>
       <div className="shrink-0 border-t border-rule px-5 pb-5 pt-4 md:px-8 md:pb-6 md:pt-5">
-        <div className="loading-sheen h-5 w-2/3 max-w-72 md:h-6" />
-        <div className="loading-sheen mt-3.5 h-3.5 w-11/12 max-w-96" />
-        <div className="loading-sheen mt-5 h-2.5 w-1/3 max-w-40" />
+        <div className="loading-breathe h-5 w-2/3 max-w-72 md:h-6" />
+        <div className="loading-breathe mt-3.5 h-3.5 w-11/12 max-w-96" />
+        <div className="loading-breathe mt-5 h-2.5 w-1/3 max-w-40" />
       </div>
     </div>
   )
 }
 
-function Message({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full w-full shrink-0 items-center justify-center bg-ground p-8 text-center text-[15px] text-muted">{children}</p>
+function Message({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex h-full w-full shrink-0 snap-start snap-always flex-col items-center justify-center gap-4 bg-ground p-8 md:h-[86vh] text-center text-[15px] text-muted">
+      <p className="max-w-80 text-balance">{children}</p>
+      {action}
+    </div>
+  )
 }
 
 function GearIcon() {

@@ -17,8 +17,12 @@ const FIELD_MASK = [
   'priceLevel',
   'primaryType',
   'shortFormattedAddress',
-  // Same billing tier as rating; only the open/closed flag is requested.
+  // Same billing tier as rating; only the open/closed flag and next closing time are requested.
   'currentOpeningHours.openNow',
+  'currentOpeningHours.nextCloseTime',
+  // Local time zone (to show the closing time as the place's local time) and country (for the price currency).
+  'utcOffsetMinutes',
+  'postalAddress.regionCode',
 ]
   .map((f) => `places.${f}`)
   .join(',')

@@ -2,18 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { vibeOrder, type PhotoLabel } from '../../shared/labels'
 import type { AuthorAttribution, Place } from '../../shared/types'
 import { classifyPlace } from '../lib/api'
+import { closingSoon } from '../lib/hours'
 import { kindLabel } from '../lib/kinds'
+import { priceLabel } from '../lib/price'
 import { Collage } from './Collage'
 import { PhotoPager } from './PhotoPager'
 import { PhotoViewer } from './PhotoViewer'
 import { MAX_COLLAGE } from './collageTemplates'
-
-const PRICE: Record<string, string> = {
-  PRICE_LEVEL_INEXPENSIVE: '€',
-  PRICE_LEVEL_MODERATE: '€€',
-  PRICE_LEVEL_EXPENSIVE: '€€€',
-  PRICE_LEVEL_VERY_EXPENSIVE: '€€€€',
-}
 
 type Props = {
   place: Place
@@ -30,6 +25,8 @@ type Props = {
 export function PlaceCard({ place, labels, tall, first = false, actions, onLabels, onHover }: Props) {
   const ref = useRef<HTMLElement>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Bumped by "try again" to ask for the labels once more. */
+  const [attempt, setAttempt] = useState(0)
   /** Position in `order` open in the full-screen viewer, or null. */
   const [viewing, setViewing] = useState<number | null>(null)
   const closeViewer = useCallback(() => setViewing(null), [])
@@ -55,7 +52,7 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
       cancelled = true
       io.disconnect()
     }
-  }, [place, labels, onLabels])
+  }, [place, labels, onLabels, attempt])
 
   const photos = place.photos ?? []
   const order = labels ? vibeOrder(labels).slice(0, MAX_COLLAGE) : []
@@ -85,7 +82,19 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
         ) : labels ? (
           <Note>No room photos. Only food on file for this one.</Note>
         ) : error ? (
-          <Note>Photos didn’t load.</Note>
+          <Note>
+            The photos didn’t load.
+            <button
+              type="button"
+              onClick={() => {
+                setError(null)
+                setAttempt((n) => n + 1)
+              }}
+              className="mt-4 h-11 border border-rule px-5 text-sm text-ink hover:bg-ink hover:text-ground"
+            >
+              try again
+            </button>
+          </Note>
         ) : (
           <PhotoPlaceholder />
         )}
@@ -101,19 +110,20 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
   )
 }
 
-/** Stand-in for the photos while they're sorted: the collage's shape (one large cell, two small) under a slow sheen. Never shows unlabelled photos, since they could be food. */
-export function PhotoPlaceholder() {
+/** Stand-in for the photos while they're sorted: the collage's shape (one large cell, two small), still (or breathing on the first skeleton cards). Never shows unlabelled photos, since they could be food. */
+export function PhotoPlaceholder({ breathing = false }: { breathing?: boolean }) {
+  const cell = breathing ? 'loading-breathe' : 'loading-still'
   return (
     <div className="grid h-full w-full grid-cols-2 grid-rows-[2fr_1fr] gap-px bg-ground md:grid-cols-[2fr_1fr] md:grid-rows-2" role="img" aria-label="Loading photos">
-      <div className="loading-sheen col-span-2 md:col-span-1 md:row-span-2" />
-      <div className="loading-sheen" />
-      <div className="loading-sheen" />
+      <div className={`${cell} col-span-2 md:col-span-1 md:row-span-2`} />
+      <div className={cell} />
+      <div className={cell} />
     </div>
   )
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full items-center justify-center p-8 text-center text-[15px] text-muted">{children}</p>
+  return <div className="flex h-full flex-col items-center justify-center p-8 text-center text-[15px] text-muted">{children}</div>
 }
 
 /** The directory entry under the photos: the name and street link to the place in Google Maps; one notes line. */
@@ -128,13 +138,15 @@ function Entry({
   credits: AuthorAttribution[]
   actions?: React.ReactNode
 }) {
+  const now = useNow()
   const kind = kindLabel(place.primaryType)
   const href = place.googleMapsUri
   const street = place.shortFormattedAddress?.split(',').slice(0, 2).join(',')
   const notes = [
     place.rating !== undefined ? `★ ${place.rating.toFixed(1)}` : null,
     place.userRatingCount !== undefined ? place.userRatingCount.toLocaleString('en-US') : null,
-    place.priceLevel ? PRICE[place.priceLevel] : null,
+    priceLabel(place.priceLevel, place.postalAddress?.regionCode),
+    closingSoon(place, now),
   ].filter((n): n is string => Boolean(n))
   const link = (children: React.ReactNode) =>
     href ? (
@@ -200,6 +212,16 @@ function Credits({ credits }: { credits: AuthorAttribution[] }) {
       ))}
     </button>
   )
+}
+
+/** The current time, refreshed every minute, so "closes 21:30" appears as closing time nears. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  return now
 }
 
 function uniqueAuthors(list: AuthorAttribution[]): AuthorAttribution[] {
