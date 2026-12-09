@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { vibeOrder, type PhotoLabel } from '../../shared/labels'
 import type { AuthorAttribution, Place } from '../../shared/types'
-import { classifyPlace } from '../lib/api'
+import { classifyPlace, userMessage } from '../lib/api'
 import { closingSoon } from '../lib/hours'
 import { kindLabel } from '../lib/kinds'
 import { morphPhoto } from '../lib/photoMorph'
@@ -68,7 +68,7 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
         io.disconnect()
         classifyPlace(place)
           .then((r) => !cancelled && onLabels(place.id, r.labels))
-          .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : String(e)))
+          .catch((e: unknown) => !cancelled && setError(userMessage(e)))
       },
       { rootMargin: '150%' },
     )
@@ -93,7 +93,7 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
       data-place-id={place.id}
       onMouseEnter={() => onHover(place.id)}
       onMouseLeave={() => onHover(null)}
-      className="relative flex h-full w-full shrink-0 snap-start snap-always flex-col bg-ground md:h-[86vh] md:border-b md:border-rule"
+      className="relative flex h-full w-full shrink-0 snap-start snap-always flex-col overflow-hidden rounded-2xl bg-ground md:h-[86vh] md:overflow-visible md:rounded-none md:border-b md:border-rule"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
         {labels && order.length > 0 ? (
@@ -107,9 +107,7 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
             priority={first}
             onOpen={openViewer}
           />
-        ) : labels ? (
-          <Note>No room photos. Only food on file for this one.</Note>
-        ) : error ? (
+        ) : labels ? null : error ? (
           <Note>
             The photos didn’t load.
             <button
@@ -118,7 +116,7 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
                 setError(null)
                 setAttempt((n) => n + 1)
               }}
-              className="mt-4 h-11 border border-rule px-5 text-sm text-ink hover:bg-ink hover:text-ground"
+              className="mt-4 h-11 rounded-full bg-tint px-5 text-[15px] font-semibold text-on-tint"
             >
               try again
             </button>

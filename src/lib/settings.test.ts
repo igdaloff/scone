@@ -22,8 +22,4 @@ describe('sanitize', () => {
     expect(sanitize({ openNow: 'no' }).openNow).toBe(true)
     expect(sanitize({ openNow: false }).openNow).toBe(false)
   })
-  it('keeps the toggle only when strictly true', () => {
-    expect(sanitize({ showNoVibe: true }).showNoVibe).toBe(true)
-    expect(sanitize({ showNoVibe: 'yes' }).showNoVibe).toBe(false)
-  })
 })

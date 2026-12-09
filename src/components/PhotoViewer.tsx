@@ -105,7 +105,7 @@ export function PhotoViewer({ photos, order, start, name, onClose }: Props) {
           type="button"
           onClick={close}
           aria-label="Close photos"
-          className="flex size-[42px] shrink-0 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+          className="material flex size-11 shrink-0 items-center justify-center rounded-full text-ink"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -171,7 +171,7 @@ function StepButton({ dir, hidden, onClick }: { dir: 1 | -1; hidden: boolean; on
       type="button"
       onClick={onClick}
       aria-label={dir === 1 ? 'Next photo' : 'Previous photo'}
-      className={`absolute top-1/2 hidden size-[42px] -translate-y-1/2 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground md:flex ${dir === 1 ? 'right-4' : 'left-4'} ${hidden ? 'md:invisible' : ''}`}
+      className={`material absolute top-1/2 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full text-ink md:flex ${dir === 1 ? 'right-4' : 'left-4'} ${hidden ? 'md:invisible' : ''}`}
     >
       <ArrowIcon left={dir === -1} />
     </button>

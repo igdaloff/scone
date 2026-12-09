@@ -2,6 +2,7 @@ import { AdvancedMarker, APIProvider, Map, Pin, useMap, type MapEvent } from '@v
 import { useEffect, useRef, useState } from 'react'
 import type { Bounds, LatLng, Place } from '../../shared/types'
 import { centerVisible, coveredPx } from '../lib/mapView'
+import { useMediaQuery } from '../lib/useMediaQuery'
 
 type Props = {
   apiKey: string
@@ -30,14 +31,18 @@ function MapHandle({ onMap }: { onMap?: (map: google.maps.Map | null) => void })
 
 const DEBOUNCE_MS = 600
 
-// Pin takes literal colours, so read the one ink and the ground from index.css
-// (the literals are only a fallback if the stylesheet has not loaded).
-function paletteColour(name: string, fallback: string) {
+// Pin takes literal colours, so read the ink and the ground from index.css for the current appearance
+// (light by day, dark at night); `dark` is only there so the read happens again when the phone switches.
+function paletteColour(name: string, dark: boolean) {
+  const fallbacks: Record<string, [string, string]> = {
+    '--ink': ['#111111', '#f2f2f2'],
+    '--ground': ['#ffffff', '#000000'],
+    '--tint': ['#007aff', '#0a84ff'],
+  }
+  const fallback = fallbacks[name]?.[dark ? 1 : 0] ?? '#888888'
   if (typeof document === 'undefined') return fallback
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 }
-const INK = paletteColour('--ink', '#ece8df')
-const GROUND = paletteColour('--ground', '#151412')
 
 type Fix = { lat: number; lng: number; accuracy: number }
 
@@ -114,7 +119,7 @@ function LocateControl({ location }: { location: ReturnType<typeof useUserLocati
   return (
     <div className="absolute bottom-[calc(var(--sheet)+0.75rem)] right-3 flex flex-col items-end gap-2 md:bottom-10 md:right-4">
       {location.error && (
-        <p role="status" className="border border-rule bg-ground px-2.5 py-1.5 text-xs text-ink">
+        <p role="status" className="material rounded-lg px-2.5 py-1.5 text-[13px] text-ink">
           {location.error}
         </p>
       )}
@@ -123,7 +128,7 @@ function LocateControl({ location }: { location: ReturnType<typeof useUserLocati
         onClick={locate}
         aria-label="Show where I am"
         title="Show where I am"
-        className="flex size-11 items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+        className="material flex size-11 items-center justify-center rounded-xl text-tint"
       >
         <LocateIcon />
       </button>
@@ -142,6 +147,10 @@ function LocateIcon() {
 }
 
 export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSettled, onPinClick, onPinHover, onMap }: Props) {
+  const dark = useMediaQuery('(prefers-color-scheme: dark)')
+  const INK = paletteColour('--ink', dark)
+  const GROUND = paletteColour('--ground', dark)
+  const TINT = paletteColour('--tint', dark)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
   const location = useUserLocation()
@@ -185,7 +194,7 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
           gestureHandling="greedy"
           disableDefaultUI
           clickableIcons={false}
-          colorScheme="DARK"
+          colorScheme="FOLLOW_SYSTEM"
           onIdle={handleIdle}
           className="h-full w-full"
         >
@@ -200,11 +209,11 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
                 onMouseEnter={() => onPinHover(p.id)}
                 onMouseLeave={() => onPinHover(null)}
               >
-                {/* Classic pins in the app's two colours: light by default, inverted and larger when selected. */}
+                {/* Classic pins: ink by default; the selected place takes the tint and grows, as selection does in Maps. */}
                 <Pin
-                  background={activeId === p.id ? GROUND : INK}
-                  borderColor={activeId === p.id ? INK : GROUND}
-                  glyphColor={activeId === p.id ? INK : GROUND}
+                  background={activeId === p.id ? TINT : INK}
+                  borderColor={GROUND}
+                  glyphColor={GROUND}
                   scale={activeId === p.id ? 1.3 : 0.9}
                 />
               </AdvancedMarker>
@@ -225,9 +234,9 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
         <button
           type="button"
           onClick={searchNow}
-          className="absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 h-11 whitespace-nowrap border border-rule bg-ground px-4 text-sm text-ink hover:bg-ink hover:text-ground md:bottom-10"
+          className="material absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 h-10 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold text-tint md:bottom-10"
         >
-          search this area
+          Search this area
         </button>
       </div>
     </APIProvider>

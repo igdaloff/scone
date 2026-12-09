@@ -1,8 +1,8 @@
 import { DEFAULT_FILTERS, type Filters } from '../../shared/types'
 
-export type Settings = Filters & { showNoVibe: boolean }
+export type Settings = Filters
 
-export const DEFAULT_SETTINGS: Settings = { ...DEFAULT_FILTERS, showNoVibe: false }
+export const DEFAULT_SETTINGS: Settings = { ...DEFAULT_FILTERS }
 
 export const RATING_MIN = 3.5
 export const RATING_MAX = 5.0
@@ -35,7 +35,7 @@ export function sanitize(raw: unknown): Settings {
   let maxReviews = REVIEW_STEPS[reviewStepIndex(num(r.maxReviews, DEFAULT_SETTINGS.maxReviews))]
   if (minReviews > maxReviews) [minReviews, maxReviews] = [maxReviews, minReviews]
   // Open now defaults on; only an explicit false (the toggle switched off) turns it off.
-  return { minRating, minReviews, maxReviews, openNow: r.openNow !== false, showNoVibe: r.showNoVibe === true }
+  return { minRating, minReviews, maxReviews, openNow: r.openNow !== false }
 }
 
 export function loadSettings(): Settings {

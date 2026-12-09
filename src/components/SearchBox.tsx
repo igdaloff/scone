@@ -36,7 +36,7 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
 
   return (
     <form role="search" onSubmit={submit} className={className}>
-      <div className="flex items-center gap-2 border border-rule bg-ground pl-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+      <div className="material flex items-center gap-2 rounded-xl pl-3 text-muted focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-tint">
         <SearchIcon />
         <input
           ref={inputRef}
@@ -48,9 +48,9 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
             setError(null)
           }}
           onKeyDown={(e) => e.key === 'Escape' && onDone?.()}
-          placeholder="a place, a street, a city"
+          placeholder="Search a place"
           aria-label="Search a place"
-          className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 min-w-0 flex-1 bg-transparent text-[17px] text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button
@@ -61,7 +61,7 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
               inputRef.current?.focus()
             }}
             aria-label="Clear search"
-            className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center text-ink hover:text-muted"
+            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-ink"
           >
             <ClearIcon />
           </button>
@@ -70,13 +70,13 @@ export function SearchBox({ onSearch, autoFocus, onDone, className = '' }: Props
           type="submit"
           disabled={busy || !query.trim()}
           aria-label={busy ? 'Finding' : 'Find'}
-          className={`flex h-10 w-11 shrink-0 items-center justify-center border-l border-rule text-ink ${busy ? 'animate-pulse' : ''}`}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center text-tint disabled:text-muted ${busy ? 'animate-pulse' : ''}`}
         >
           <ArrowIcon />
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 border border-rule bg-ground px-3 py-2 text-sm text-ink">
+        <p role="alert" className="material mt-2 rounded-xl px-3 py-2 text-[15px] text-ink">
           {error}
         </p>
       )}

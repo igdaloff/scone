@@ -54,7 +54,7 @@ export function PhotoPager({ collage, photos, order, alt, priority = false, onOp
       {!collage && total > 1 && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-3 flex justify-center gap-1.5">
           {Array.from({ length: total }, (_, n) => (
-            <span key={n} className={`size-1.5 shadow-[0_0_4px_rgb(0_0_0/0.6)] ${n === page ? 'bg-ink' : 'bg-ink/45'}`} />
+            <span key={n} className={`size-[7px] rounded-full shadow-[0_0_3px_rgb(0_0_0/0.45)] ${n === page ? 'bg-white' : 'bg-white/50'}`} />
           ))}
         </div>
       )}

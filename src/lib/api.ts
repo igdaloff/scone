@@ -6,7 +6,17 @@ import type { Place } from '../../shared/types'
 const OFFLINE = 'You’re offline. Check your connection, then try again.'
 const NO_ANSWER = 'Couldn’t reach Scone just now. Check your connection, then try again.'
 const BUSY = 'Lots of searching just now. Give it a minute, then try again.'
-const TROUBLE = 'Something went wrong on our end. Try again in a moment.'
+export const TROUBLE = 'Something went wrong on our end. Try again in a moment.'
+
+/** An error whose message is written for the person using Scone, safe to show as is. */
+export class UserFacingError extends Error {}
+
+/** What to show for a failure: our plain-language message, or a general one (the details go to the console). */
+export function userMessage(e: unknown): string {
+  if (e instanceof UserFacingError) return e.message
+  console.error(e)
+  return TROUBLE
+}
 
 /** fetch, but a dropped connection becomes a readable message (an aborted request still throws AbortError). */
 async function request(input: string, init?: RequestInit): Promise<Response> {
@@ -15,17 +25,17 @@ async function request(input: string, init?: RequestInit): Promise<Response> {
   } catch (e) {
     if (init?.signal?.aborted) throw e
     console.warn('Request failed', input, e)
-    throw new Error(navigator.onLine === false ? OFFLINE : NO_ANSWER)
+    throw new UserFacingError(navigator.onLine === false ? OFFLINE : NO_ANSWER)
   }
 }
 
 async function json<T>(res: Response): Promise<T> {
-  if (res.status === 429) throw new Error(BUSY)
+  if (res.status === 429) throw new UserFacingError(BUSY)
   const data = (await res.json().catch(() => ({}))) as { error?: string }
-  if (res.status === 404 && data.error) throw new Error(data.error)
+  if (res.status === 404 && data.error) throw new UserFacingError(data.error)
   if (!res.ok) {
     console.warn('Request failed', res.status, data.error)
-    throw new Error(TROUBLE)
+    throw new UserFacingError(TROUBLE)
   }
   return data as T
 }

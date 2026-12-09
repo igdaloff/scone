@@ -1,53 +1,104 @@
 @import "tailwindcss";
 
-/* One typeface for the whole app: Host Grotesk, a free, refined neo-grotesk (self-hosted). */
-@import "@fontsource-variable/host-grotesk";
-
 /*
- * A wanderer's directory, always at evening: near-black ground, light ink.
- * Neutrals are warm; there is no accent colour: actions and links use the text colour itself.
- *
- * One ink. --ink and --ground are the only literal colours in the app. Every other tone is
- * derived from them with CSS relative colour syntax (oklab(from ...)), so changing the ink
- * or the ground re-tones the whole palette. (OKLab, not OKLCH: scaling a and b keeps the hue,
- * and Chrome treats the hue of near-neutral colours as missing in oklch(from ...), which
- * turns these warm greys pink.)
- *   --muted   the ink, darker (OKLab lightness - 0.234) and a touch warmer (a, b x 1.35);
- *             #a29d92, 6.8:1 on the ground (WCAG AA needs 4.5:1).
- *   --rule    the ink itself: 1px rules are drawn in ink.
- *   --sunk    the ground, lifted (lightness + 0.061): still surfaces waiting for photos.
- *   --scrim   the ground taken to black at 60%: behind the settings drawer.
- *   --lift    the ground taken to black at 55%: the shadow under floating cards.
- *   .photo-backdrop  the ground itself at a variable alpha (--fade).
- * Browsers without relative colour get the same values as literals first; the @supports
- * block below swaps in the derivations.
+ * Apple utility: Scone sits beside Maps and hands off to it, so it speaks the platform's own language.
+ * Light by day, dark at night, following the phone's appearance setting. Neutral greys, so the rooms in
+ * the photos keep their true colour, and one tint (system blue) for everything you can tap. Controls are
+ * filled, not outlined; corners are rounded; controls floating over the map sit on a translucent material.
+ *   --ink / --muted   label and secondary label.
+ *   --tint            tappable things: buttons, links in controls, the selected pin, and the dual slider's fill.
+ *   --rule            hairline separators.
+ *   --grouped / --cell  the settings sheet: a grey ground with white (or dark grey) rounded groups.
+ *   --sunk            still surfaces waiting for photos.
+ *   --material        the translucent fill under controls over the map (blurred in .material).
+ *   --scrim / --lift  behind the settings sheet; the shadow under cards floating over the map.
  */
 :root {
-  --ground: #151412;
-  --ink: #ece8df;
-  --muted: #a29d92;
-  --rule: var(--ink);
-  --sunk: #24221f;
-  --scrim: rgb(0 0 0 / 0.6);
-  --lift: rgb(0 0 0 / 0.55);
-  color-scheme: dark;
+  --ground: #ffffff;
+  --ink: #111111;
+  --tint: #007aff;
+  --on-tint: #ffffff;
+  --rule: #c6c6c8;
+  --grouped: #f2f2f7;
+  --cell: #ffffff;
+  --sunk: #f2f2f7;
+  --material: rgb(255 255 255 / 0.78);
+  --switch-on: #34c759;
+  --scrim: rgb(0 0 0 / 0.3);
+  --lift: rgb(0 0 0 / 0.16);
+  color-scheme: light dark;
 }
-@supports (color: oklch(from red l c h)) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --muted: oklab(from var(--ink) calc(l - 0.234) calc(a * 1.35) calc(b * 1.35));
-    --sunk: oklab(from var(--ground) calc(l + 0.061) calc(a * 1.5) calc(b * 1.5));
-    --scrim: oklab(from var(--ground) 0 0 0 / 0.6);
-    --lift: oklab(from var(--ground) 0 0 0 / 0.55);
+    --ground: #000000;
+    --ink: #f2f2f2;
+    --tint: #0a84ff;
+    --rule: #38383a;
+    --grouped: #000000;
+    --cell: #1c1c1e;
+    --sunk: #1c1c1e;
+    --material: rgb(36 36 38 / 0.78);
+    --switch-on: #30d158;
+    --scrim: rgb(0 0 0 / 0.55);
+    --lift: rgb(0 0 0 / 0.5);
   }
+}
+:root {
+  --muted: color-mix(in oklab, var(--ink) 60%, var(--ground));
 }
 
 @theme inline {
   --color-ground: var(--ground);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-tint: var(--tint);
+  --color-on-tint: var(--on-tint);
   --color-rule: var(--rule);
+  --color-grouped: var(--grouped);
+  --color-cell: var(--cell);
   --color-sunk: var(--sunk);
-  --font-sans: 'Host Grotesk Variable', Helvetica, Arial, sans-serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Controls floating over the map: a translucent, blurred material with a soft lift, as in Maps. */
+.material {
+  background: var(--material);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 0 0 0.5px var(--rule), 0 2px 10px var(--lift);
+}
+
+/* The Open now switch: the platform's track and round knob. */
+input[type='checkbox'].switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ink) 16%, var(--cell));
+  transition: background-color 200ms ease;
+  cursor: pointer;
+}
+input[type='checkbox'].switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+  transition: translate 200ms ease;
+}
+input[type='checkbox'].switch:checked {
+  background: var(--switch-on);
+}
+input[type='checkbox'].switch:checked::before {
+  translate: 20px 0;
 }
 
 html,
@@ -60,19 +111,18 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font-family: 'Host Grotesk Variable', Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--ink);
+  caret-color: var(--tint);
 }
 
 /* Browser surfaces carry the palette too (in the base layer, so utilities like outline-none still win). */
 @layer base {
   ::selection {
-    background: var(--ink);
-    color: var(--ground);
+    background: color-mix(in srgb, var(--tint) 30%, transparent);
   }
   :focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--tint);
     outline-offset: 2px;
   }
   * {
@@ -83,10 +133,9 @@ body {
   }
 }
 
-/* Restaurant names: the same typeface as the notes, just larger. */
+/* Restaurant names: the phone's own typeface, semibold, like a list title in a maps app. */
 .place-name {
-  font-family: 'Host Grotesk Variable', Helvetica, Arial, sans-serif;
-  font-weight: 400;
+  font-weight: 600;
   font-size: 1.25rem; /* 20px */
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -96,9 +145,9 @@ body {
   .place-name { font-size: 1.5rem; }
 }
 
-/* Range inputs, drawn as ink: a 1px track and square thumbs. */
+/* Range inputs: the platform's slider, filled in the tint, with round thumbs. */
 input[type='range'] {
-  accent-color: var(--ink);
+  accent-color: var(--tint);
 }
 .dual-range input[type='range'] {
   position: absolute;
@@ -113,23 +162,25 @@ input[type='range'] {
 .dual-range input[type='range']::-webkit-slider-thumb {
   pointer-events: auto;
   -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  background: var(--ground);
-  border: 1px solid var(--ink);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.06);
   cursor: pointer;
 }
 .dual-range input[type='range']::-moz-range-thumb {
   pointer-events: auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 0;
-  background: var(--ground);
-  border: 1px solid var(--ink);
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.06);
   cursor: pointer;
 }
 .dual-range input[type='range']:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 
@@ -149,10 +200,7 @@ input[type='range'] {
 
 /* The photo viewer's backdrop: the ground, thinning as the viewer is dragged away (--fade is set inline). */
 .photo-backdrop {
-  background-color: rgb(21 20 18 / var(--fade, 1)); /* fallback: the ground as a literal */
-}
-@supports (color: oklch(from red l c h)) {
-  .photo-backdrop { background-color: oklab(from var(--ground) l a b / var(--fade, 1)); }
+  background-color: color-mix(in srgb, var(--ground) calc(var(--fade, 1) * 100%), transparent);
 }
 
 /* Photos resolve in: from soft-focus and a touch larger to sharp, as they arrive. */
@@ -208,30 +256,29 @@ input[type='range'] {
 }
 
 /*
- * Settings drawer: a native modal <dialog> that slides in from the right edge (phone and desktop alike) and back out.
+ * Settings sheet: a native modal <dialog>. On phones a bottom sheet that rises and falls; wider, a centred form sheet.
  * @starting-style gives the entry its first frame; display and overlay transition discretely so the dialog stays
  * rendered, and in the top layer, until the exit slide ends. The backdrop is the ground colour, flat, fading on its own.
  */
 .settings-drawer {
   position: fixed;
-  inset: 0 0 0 auto;
+  inset: auto 0 0 0;
   z-index: 40; /* only matters where overlay can't transition and the exit plays outside the top layer */
-  width: min(22rem, 100%);
+  width: 100%;
   max-width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
+  max-height: 88dvh;
   margin: 0;
   padding: 0;
   border: 0;
-  border-left: 1px solid var(--rule);
-  background: var(--ground);
+  border-radius: 14px 14px 0 0;
+  background: var(--grouped);
   color: var(--ink);
   overflow: hidden;
-  translate: 100% 0;
+  translate: 0 100%;
   transition:
-    translate 280ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    display 280ms allow-discrete,
-    overlay 280ms allow-discrete;
+    translate 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    display 320ms allow-discrete,
+    overlay 320ms allow-discrete;
 }
 .settings-drawer[open] {
   display: flex;
@@ -240,11 +287,39 @@ input[type='range'] {
 }
 @starting-style {
   .settings-drawer[open] {
-    translate: 100% 0;
+    translate: 0 100%;
+  }
+}
+/* Wider screens: a centred form sheet, still rising from below. */
+@media (min-width: 768px) {
+  .settings-drawer {
+    inset: 0;
+    margin: auto;
+    width: min(26rem, calc(100% - 2rem));
+    height: fit-content;
+    max-height: min(40rem, calc(100dvh - 4rem));
+    border-radius: 14px;
+    box-shadow: 0 20px 60px var(--lift);
+    translate: 0 2rem;
+    opacity: 0;
+    transition:
+      translate 320ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 200ms ease,
+      display 320ms allow-discrete,
+      overlay 320ms allow-discrete;
+  }
+  .settings-drawer[open] {
+    opacity: 1;
+  }
+  @starting-style {
+    .settings-drawer[open] {
+      opacity: 0;
+      translate: 0 2rem;
+    }
   }
 }
 .settings-drawer::backdrop {
-  background: rgb(21 20 18 / 0.7); /* --ground, translucent */
+  background: var(--scrim);
   opacity: 0;
   transition:
     opacity 280ms cubic-bezier(0.22, 0.61, 0.36, 1),
@@ -289,14 +364,14 @@ input[type='range'] {
 }
 
 /* Phones: the place's name and notes sit over the bottom of its photo. The ground fades in under them,
-   deep enough to read light ink in sunlight over a bright room, and gone by the photo's middle. */
+   deep enough to read the ink in sunlight over a bright room, and gone by the photo's middle. */
 @media (max-width: 767.98px) {
   .photo-scrim {
     background: linear-gradient(
       to top,
-      oklab(from var(--ground) l a b / 0.9) 0%,
-      oklab(from var(--ground) l a b / 0.7) 45%,
-      oklab(from var(--ground) l a b / 0) 100%
+      color-mix(in srgb, var(--ground) 90%, transparent) 0%,
+      color-mix(in srgb, var(--ground) 70%, transparent) 45%,
+      color-mix(in srgb, var(--ground) 0%, transparent) 100%
     );
   }
 }

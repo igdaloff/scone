@@ -54,13 +54,28 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
       onClose={onClose}
       className="settings-drawer text-ink outline-none"
     >
-        <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto p-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
-        <h2 className="text-lg font-bold">Settings</h2>
+      {/* Sheet header, as in the platform's own sheets: Reset at the leading edge, Done at the trailing edge. */}
+      <div className="relative flex shrink-0 items-center justify-between px-2 pt-2 md:pt-1">
+        <div aria-hidden="true" className="absolute left-1/2 top-1.5 h-[5px] w-9 -translate-x-1/2 rounded-full bg-rule md:hidden" />
+        <button
+          type="button"
+          disabled={isDefault}
+          onClick={() => onChange(DEFAULT_SETTINGS)}
+          className="h-11 px-3 text-[17px] text-tint disabled:text-muted"
+        >
+          Reset
+        </button>
+        <h2 className="text-[17px] font-semibold">Settings</h2>
+        <button type="button" onClick={close} className="h-11 px-3 text-[17px] font-semibold text-tint">
+          Done
+        </button>
+      </div>
 
-        <section>
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
+        <section className="rounded-xl bg-cell px-4 py-3">
           <div className="flex items-baseline justify-between">
-            <label htmlFor="min-rating" className="text-sm text-muted">Minimum rating</label>
-            <span className="font-bold tabular-nums">★ {settings.minRating.toFixed(1)}</span>
+            <label htmlFor="min-rating" className="text-[17px]">Minimum rating</label>
+            <span className="text-[17px] text-muted tabular-nums">★ {settings.minRating.toFixed(1)}</span>
           </div>
           <input
             id="min-rating"
@@ -72,23 +87,23 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
             onChange={(e) => onChange({ ...settings, minRating: Math.round(Number(e.target.value) * 10) / 10 })}
             className="mt-3 w-full"
           />
-          <div className="mt-1 flex justify-between text-xs text-muted tabular-nums">
+          <div className="mt-1 flex justify-between text-[13px] text-muted tabular-nums">
             <span>{RATING_MIN.toFixed(1)}</span>
             <span>{RATING_MAX.toFixed(1)}</span>
           </div>
         </section>
 
-        <section>
+        <section className="rounded-xl bg-cell px-4 py-3">
           <div className="flex items-baseline justify-between">
-            <span className="text-sm text-muted" id="reviews-label">Reviews</span>
-            <span className="font-bold tabular-nums">
+            <span className="text-[17px]" id="reviews-label">Reviews</span>
+            <span className="text-[17px] text-muted tabular-nums">
               {formatReviews(REVIEW_STEPS[minIdx])} – {formatReviews(REVIEW_STEPS[maxIdx])}
             </span>
           </div>
-          <div className="dual-range relative mt-3 h-6" role="group" aria-labelledby="reviews-label">
-            <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-muted" />
+          <div className="dual-range relative mt-3 h-8" role="group" aria-labelledby="reviews-label">
+            <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-rule" />
             <div
-              className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink"
+              className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-tint"
               style={{ left: `${(minIdx / last) * 100}%`, right: `${100 - (maxIdx / last) * 100}%` }}
             />
             <input
@@ -118,51 +133,19 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
               }}
             />
           </div>
-          <p className="mt-2 text-xs text-muted">Fewer reviews: quieter places. A lower maximum skips the famous ones.</p>
         </section>
 
-        <label className="flex cursor-pointer items-center justify-between gap-4">
-          <span className="text-sm text-muted">Open now</span>
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl bg-cell px-4 py-1.5">
+          <span className="text-[17px]">Open now</span>
           <input
             type="checkbox"
             role="switch"
             checked={settings.openNow}
             onChange={(e) => onChange({ ...settings, openNow: e.target.checked })}
-            className="size-5 accent-[var(--ink)]"
+            className="switch"
           />
         </label>
-
-        <label className="flex cursor-pointer items-center justify-between gap-4">
-          <span className="text-sm text-muted">Show places with no room photos</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={settings.showNoVibe}
-            onChange={(e) => onChange({ ...settings, showNoVibe: e.target.checked })}
-            className="size-5 accent-[var(--ink)]"
-          />
-        </label>
-
-        </div>
-
-        {/* Within thumb reach at the bottom: reset beside a full-size Done. */}
-        <div className="flex shrink-0 gap-3 border-t border-rule px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-          <button
-            type="button"
-            disabled={isDefault}
-            onClick={() => onChange(DEFAULT_SETTINGS)}
-            className="h-12 flex-1 border border-rule px-4 text-sm hover:bg-ink hover:text-ground disabled:border-muted disabled:text-muted disabled:hover:bg-transparent"
-          >
-            reset to defaults
-          </button>
-          <button
-            type="button"
-            onClick={close}
-            className="h-12 flex-1 border border-ink bg-ink px-4 text-sm font-bold text-ground hover:bg-transparent hover:text-ink"
-          >
-            Done
-          </button>
-        </div>
+      </div>
     </dialog>
   )
 }

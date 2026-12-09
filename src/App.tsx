@@ -6,7 +6,7 @@ import { PhotoPlaceholder, PlaceCard } from './components/PlaceCard'
 import { PlacesMap } from './components/PlacesMap'
 import { SearchBox } from './components/SearchBox'
 import { SettingsDrawer } from './components/SettingsDrawer'
-import { geocode, getConfig, searchPlaces } from './lib/api'
+import { geocode, getConfig, searchPlaces, userMessage } from './lib/api'
 import { centerVisible, visiblePadding } from './lib/mapView'
 import { findStart, type StartPoint } from './lib/startLocation'
 import { loadSettings, saveSettings, toFilters, type Settings } from './lib/settings'
@@ -65,7 +65,7 @@ export default function App() {
       feedRef.current?.scrollTo({ top: 0, left: 0 })
     } catch (e) {
       if (ctrl.signal.aborted) return
-      setError(e instanceof Error ? e.message : String(e))
+      setError(userMessage(e))
       setStatus('error')
       // The message sits at the start of the list; bring it into view (the browser would otherwise keep the old card there).
       requestAnimationFrame(() => feedRef.current?.scrollTo({ top: 0, left: 0 }))
@@ -134,8 +134,8 @@ export default function App() {
 
   // Places whose photos turned out to have no room shots drop out of the feed and the map.
   const visible = useMemo(
-    () => (settings.showNoVibe ? places : places.filter((p) => !labels[p.id] || labels[p.id].some(isVibe))),
-    [places, labels, settings.showNoVibe],
+    () => places.filter((p) => !labels[p.id] || labels[p.id].some(isVibe)),
+    [places, labels],
   )
 
   const onBoundsIdle = useCallback(
@@ -165,7 +165,7 @@ export default function App() {
     try {
       found = await geocode(query, lastBounds.current)
     } catch (e) {
-      return e instanceof Error ? e.message : String(e)
+      return userMessage(e)
     }
     const vp = found.viewport
     // Small viewports (a single café) would zoom in too far; show the neighbourhood around it instead.
@@ -258,7 +258,7 @@ export default function App() {
           // While the map loads, a plain ground (no text over it; the cards are already loading on top).
           <div className="h-full bg-ground md:bg-sunk">
             {mapsKey === null && (
-              <p className="p-6 pt-20 text-center text-sm text-muted">No map key set (GOOGLE_MAPS_BROWSER_KEY).</p>
+              <p className="p-6 pt-20 text-center text-sm text-muted">The map didn’t load.</p>
             )}
           </div>
         )}
@@ -285,9 +285,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => lastBounds.current && runSearch(lastBounds.current)}
-                className="h-11 border border-rule px-5 text-sm text-ink hover:bg-ink hover:text-ground"
+                className="h-11 rounded-full bg-tint px-5 text-[15px] font-semibold text-on-tint"
               >
-                try again
+                Try again
               </button>
             }
           >
@@ -296,8 +296,8 @@ export default function App() {
         )}
         {status === 'done' && visible.length === 0 && (
           <Message>
-            Empty street. Try the next one over, or{' '}
-            <button type="button" onClick={() => setSettingsOpen(true)} className="text-ink underline">
+            Nothing here. Try nearby, or{' '}
+            <button type="button" onClick={() => setSettingsOpen(true)} className="text-tint">
               loosen the filters
             </button>
             .
@@ -327,7 +327,7 @@ export default function App() {
         onClick={() => setSettingsOpen(true)}
         aria-label="Settings"
         style={{ right: `calc(0.75rem + ${scrollbarW}px)` }}
-        className="fixed top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex size-[42px] items-center justify-center border border-rule bg-ground text-ink hover:bg-ink hover:text-ground"
+        className="fixed top-[max(0.75rem,env(safe-area-inset-top))] z-30 material flex size-11 items-center justify-center rounded-full text-ink"
       >
         <GearIcon />
       </button>
@@ -352,7 +352,7 @@ const INITIAL_HALF_SIZE_M = 1000
 /** A card-shaped stand-in while the first results arrive: the photo area plus lines where the name and notes go. */
 function SkeletonCard() {
   return (
-    <div aria-hidden="true" className="relative flex h-full w-full shrink-0 snap-start flex-col bg-ground md:h-[86vh] md:border-b md:border-rule">
+    <div aria-hidden="true" className="relative flex h-full w-full shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-ground md:h-[86vh] md:overflow-visible md:rounded-none md:border-b md:border-rule">
       <div className="min-h-0 flex-1">
         <PhotoPlaceholder breathing />
       </div>
@@ -367,7 +367,7 @@ function SkeletonCard() {
 
 function Message({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex h-full w-full shrink-0 snap-start snap-always flex-col items-center justify-center gap-4 bg-ground p-8 md:h-[86vh] text-center text-[15px] text-muted">
+    <div className="flex h-full w-full shrink-0 snap-start snap-always flex-col items-center justify-center gap-4 rounded-2xl bg-ground p-8 md:h-[86vh] md:rounded-none text-center text-[15px] text-muted">
       <p className="max-w-80 text-balance">{children}</p>
       {action}
     </div>
