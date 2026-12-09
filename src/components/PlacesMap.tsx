@@ -154,6 +154,13 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const lastBounds = useRef<Bounds | null>(null)
   const location = useUserLocation()
+  // Maps-style: a pan or zoom by hand doesn't refresh the feed by itself; it offers "Search this area" instead.
+  // Moves the app makes (a typed place, locate) still search on their own.
+  const userMoving = useRef(false)
+  const [stale, setStale] = useState(false)
+  const markUserMove = () => {
+    userMoving.current = true
+  }
 
   // The first idle after loading is the map settling on the default area, which the app has already searched.
   // On phones it also re-centres the default point in the visible strip (not behind the cards), which settles once more.
@@ -176,17 +183,32 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
       return
     }
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => lastBounds.current && onBoundsIdle(lastBounds.current), DEBOUNCE_MS)
+    if (userMoving.current) {
+      userMoving.current = false
+      onSettled?.(lastBounds.current)
+      setStale(true)
+      return
+    }
+    timer.current = setTimeout(() => {
+      if (!lastBounds.current) return
+      setStale(false)
+      onBoundsIdle(lastBounds.current)
+    }, DEBOUNCE_MS)
   }
 
   const searchNow = () => {
     clearTimeout(timer.current)
+    setStale(false)
     if (lastBounds.current) onBoundsIdle(lastBounds.current, true)
   }
 
   return (
     <APIProvider apiKey={apiKey}>
-      <div className="relative h-full w-full">
+      <div
+        className="relative h-full w-full"
+        onWheel={markUserMove}
+        onTouchStart={(e) => e.touches.length > 1 && markUserMove()}
+      >
         <Map
           mapId="DEMO_MAP_ID"
           defaultCenter={{ lat: center.latitude, lng: center.longitude }}
@@ -196,6 +218,7 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
           clickableIcons={false}
           colorScheme="FOLLOW_SYSTEM"
           onIdle={handleIdle}
+          onDragstart={markUserMove}
           className="h-full w-full"
         >
           {places.map((p) =>
@@ -231,13 +254,15 @@ export function PlacesMap({ apiKey, center, places, activeId, onBoundsIdle, onSe
         </Map>
         <MapHandle onMap={onMap} />
         <LocateControl location={location} />
-        <button
-          type="button"
-          onClick={searchNow}
-          className="material absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 h-10 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold text-tint md:bottom-10"
-        >
-          Search this area
-        </button>
+        {stale && (
+          <button
+            type="button"
+            onClick={searchNow}
+            className="material absolute bottom-[calc(var(--sheet)+0.75rem)] left-1/2 -translate-x-1/2 h-10 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold text-tint md:bottom-10"
+          >
+            Search this area
+          </button>
+        )}
       </div>
     </APIProvider>
   )
