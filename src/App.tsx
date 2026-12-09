@@ -352,11 +352,11 @@ const INITIAL_HALF_SIZE_M = 1000
 /** A card-shaped stand-in while the first results arrive: the photo area plus lines where the name and notes go. */
 function SkeletonCard() {
   return (
-    <div aria-hidden="true" className="flex h-full w-full shrink-0 snap-start flex-col bg-ground md:h-[86vh] md:border-b md:border-rule">
+    <div aria-hidden="true" className="relative flex h-full w-full shrink-0 snap-start flex-col bg-ground md:h-[86vh] md:border-b md:border-rule">
       <div className="min-h-0 flex-1">
         <PhotoPlaceholder breathing />
       </div>
-      <div className="shrink-0 border-t border-rule px-5 pb-5 pt-4 md:px-8 md:pb-6 md:pt-5">
+      <div className="absolute inset-x-0 bottom-0 px-5 pb-4 md:relative md:shrink-0 md:border-t md:border-rule md:px-8 md:pb-6 md:pt-5">
         <div className="loading-breathe h-5 w-2/3 max-w-72 md:h-6" />
         <div className="loading-breathe mt-3.5 h-3.5 w-11/12 max-w-96" />
         <div className="loading-breathe mt-5 h-2.5 w-1/3 max-w-40" />

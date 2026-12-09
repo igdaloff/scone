@@ -6,6 +6,7 @@ import { closingSoon } from '../lib/hours'
 import { kindLabel } from '../lib/kinds'
 import { morphPhoto } from '../lib/photoMorph'
 import { priceLabel } from '../lib/price'
+import { useIsDesktop } from '../lib/useMediaQuery'
 import { Collage } from './Collage'
 import { PhotoPager } from './PhotoPager'
 import { PhotoViewer } from './PhotoViewer'
@@ -25,6 +26,7 @@ type Props = {
 
 export function PlaceCard({ place, labels, tall, first = false, actions, onLabels, onHover }: Props) {
   const ref = useRef<HTMLElement>(null)
+  const isDesktop = useIsDesktop()
   const [error, setError] = useState<string | null>(null)
   /** Bumped by "try again" to ask for the labels once more. */
   const [attempt, setAttempt] = useState(0)
@@ -96,10 +98,13 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
       <div className="relative min-h-0 flex-1 overflow-hidden bg-sunk">
         {labels && order.length > 0 ? (
           <PhotoPager
-            collage={<Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={openViewer} />}
+            collage={
+              isDesktop ? <Collage photos={photos} order={order} tall={tall} alt={`Inside ${name}`} priority={first} onOpen={openViewer} /> : undefined
+            }
             photos={photos}
             order={order}
             alt={`Inside ${name}`}
+            priority={first}
             onOpen={openViewer}
           />
         ) : labels ? (
@@ -133,14 +138,14 @@ export function PlaceCard({ place, labels, tall, first = false, actions, onLabel
   )
 }
 
-/** Stand-in for the photos while they're sorted: the collage's shape (one large cell, two small), still (or breathing on the first skeleton cards). Never shows unlabelled photos, since they could be food. */
+/** Stand-in for the photos while they're sorted: the collage's shape on desktop (one large cell, two small), one photo on phones, still (or breathing on the first skeleton cards). Never shows unlabelled photos, since they could be food. */
 export function PhotoPlaceholder({ breathing = false }: { breathing?: boolean }) {
   const cell = breathing ? 'loading-breathe' : 'loading-still'
   return (
-    <div className="grid h-full w-full grid-cols-2 grid-rows-[2fr_1fr] gap-px bg-ground md:grid-cols-[2fr_1fr] md:grid-rows-2" role="img" aria-label="Loading photos">
-      <div className={`${cell} col-span-2 md:col-span-1 md:row-span-2`} />
-      <div className={cell} />
-      <div className={cell} />
+    <div className="grid h-full w-full gap-px bg-ground md:grid-cols-[2fr_1fr] md:grid-rows-2" role="img" aria-label="Loading photos">
+      <div className={`${cell} md:row-span-2`} />
+      <div className={`${cell} max-md:hidden`} />
+      <div className={`${cell} max-md:hidden`} />
     </div>
   )
 }
@@ -181,11 +186,13 @@ function Entry({
     )
 
   return (
-    <div className="relative shrink-0 border-t border-rule px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 md:px-8 md:pb-6 md:pt-5">
+    // Phones: laid over the bottom of the photo on a scrim, so the room gets the whole card. Only the links and
+    // credits take touches; swipes and taps elsewhere reach the photo underneath.
+    <div className="photo-scrim pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-4 pt-16 *:pointer-events-auto md:pointer-events-auto md:relative md:shrink-0 md:border-t md:border-rule md:px-8 md:pb-6 md:pt-5">
       <h2 className="place-name">{link(name)}</h2>
       {/* Each note moves to the next line as a unit (so a house number never strands), but still breaks inside if it is longer than a whole line. */}
       <p className="mt-2.5 text-[15px] leading-snug tabular-nums [text-wrap:pretty] md:text-base">
-        <span className="whitespace-nowrap text-muted">{kind}</span>
+        <span className="whitespace-nowrap text-ink/75 md:text-muted">{kind}</span>
         {notes.map((n) => (
           <span key={n}>
             {' · '}
@@ -201,7 +208,7 @@ function Entry({
       </p>
       {/* Always one line tall: credits arrive once the photos are sorted (as the card nears the screen), and an
           appearing row would shrink the photos above and make the card jump. */}
-      <div className="mt-4 flex min-h-4 items-end justify-between gap-4">
+      <div className="mt-2 flex min-h-4 items-end justify-between gap-4 md:mt-4">
         <Credits credits={credits} />
         {actions && <div className="flex shrink-0 gap-2 md:hidden">{actions}</div>}
       </div>
@@ -218,7 +225,7 @@ function Credits({ credits }: { credits: AuthorAttribution[] }) {
       type="button"
       onClick={() => setOpen((v) => !v)}
       aria-expanded={open}
-      className={`min-w-0 text-left text-xs leading-4 text-muted ${open ? '' : 'truncate'}`}
+      className={`min-w-0 text-left text-xs leading-4 text-ink/65 md:text-muted ${open ? '' : 'truncate'}`}
     >
       photos:{' '}
       {credits.map((a, i) => (
